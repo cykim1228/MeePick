@@ -1,11 +1,12 @@
 import { usePathname } from 'expo-router';
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { useEffect } from 'react';
-import { Pressable, View, StyleSheet, Text } from 'react-native';
+import { Linking, Pressable, View, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Icon, type IconName } from '@/components/icon';
+import { ZZAN_HUB_URL } from '@/components/zzan-services';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { refreshActivity, useUnread } from '@/features/community/activity';
 import { useMyProfile } from '@/features/community/hooks';
@@ -198,6 +199,15 @@ export function TopBar(props: TabListProps) {
       <Text style={[styles.brand, { color: c.accent }]} numberOfLines={1}>
         MeePick
       </Text>
+      {/* 짠허브(짠짠 서비스 모음)로 가는 링크 — 모여락·짠내항공 상단에 있는 것과 같다. */}
+      <Pressable
+        onPress={() => void Linking.openURL(`${ZZAN_HUB_URL}/`)}
+        accessibilityRole="link"
+        style={({ pressed }) => [styles.hubLink, { borderColor: c.border }, pressed && styles.pressed]}>
+        <Text style={[styles.hubLinkLabel, { color: c.textSecondary }]} numberOfLines={1}>
+          짠짠의 다른 서비스 →
+        </Text>
+      </Pressable>
       <View style={styles.tabGroup}>{props.children}</View>
     </View>
   );
@@ -235,7 +245,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  brand: { ...Typography.subtitle, marginRight: 'auto', letterSpacing: 0.3 },
+  brand: { ...Typography.subtitle, letterSpacing: 0.3 },
+  // 로고 바로 오른쪽에 붙고, 남는 폭은 이 뒤로 밀어 탭을 오른쪽 끝에 둔다.
+  hubLink: {
+    marginRight: 'auto',
+    justifyContent: 'center',
+    height: 32,
+    paddingHorizontal: Spacing.three,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.full,
+  },
+  hubLinkLabel: { ...Typography.caption, fontWeight: '600' },
   tabGroup: { flexDirection: 'row', gap: Spacing.one },
   tabButton: {
     flexDirection: 'row',

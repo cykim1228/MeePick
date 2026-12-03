@@ -5,7 +5,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useType } from '@/hooks/use-type';
 
 /** 짠짠이 만든 서비스 모음(짠허브)과 형제 서비스 주소. 미픽도 그 아래 `/meepick`으로 열린다. */
-const ZZAN_HUB_URL = 'https://zzan-hub.vercel.app';
+export const ZZAN_HUB_URL = 'https://zzan-hub.vercel.app';
 const ZZAN_SERVICES = [
   { name: '짠허브', description: '짠짠 서비스 모음', href: `${ZZAN_HUB_URL}/` },
   { name: '모여락', description: '약속 잡기', href: `${ZZAN_HUB_URL}/moyeorock` },
