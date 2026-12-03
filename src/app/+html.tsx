@@ -13,7 +13,7 @@ const BASE_PATH = process.env.EXPO_BASE_URL ?? '';
  * 링크 미리보기(OG)에 넣는 주소. 미리보기를 긁어 가는 쪽은 상대 주소를 못 읽어서 전체 주소가 필요하다.
  * 미픽은 짠허브 아래 `/meepick`으로 열리므로 그 주소를 대표 주소로 쓴다.
  */
-const SITE_URL = 'https://zzan-hub.vercel.app/meepick';
+const SITE_URL = 'https://zzanzzan.vercel.app/meepick';
 const SITE_TITLE = '미픽 — 오늘 뭐 할지 골라주는 보드게임 기록';
 const SITE_DESCRIPTION = '보드게임 소장 목록에서 인원·시간에 맞는 게임을 추천받고, 플레이 기록을 남겨요.';
 
