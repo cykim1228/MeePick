@@ -38,8 +38,11 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** 지금 이 앱이 열려 있는 주소의 오리진. 초대 링크를 만들 때 쓴다. */
+/**
+ * 지금 이 앱이 열려 있는 주소(오리진 + 배포 경로). 초대 링크를 만들 때 쓴다.
+ * 하위 경로(`/meepick`)에 올린 배포에서는 그 경로까지 붙는다.
+ */
 export function appOrigin(): string {
   if (Platform.OS !== 'web' || typeof location === 'undefined') return '';
-  return location.origin;
+  return `${location.origin}${process.env.EXPO_BASE_URL ?? ''}`;
 }

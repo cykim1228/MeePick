@@ -11,19 +11,18 @@
  *
  * 전략:
  *   - 화면 이동(HTML): 네트워크 먼저, 실패하면 캐시. 배포하면 곧바로 새 화면이 뜬다.
- *   - /_expo/ 번들·CSS: 캐시 먼저. 파일명에 해시가 박혀 있어 내용이 바뀌면 이름도 바뀐다.
- *   - /media/ 사진: 캐시 먼저 + 개수 상한. 사진은 uuid라 역시 안 바뀐다.
- *   - 그 밖(Supabase 등 다른 오리진): 손대지 않는다.
+ *   - _expo/ 번들·CSS: 캐시 먼저. 파일명에 해시가 박혀 있어 내용이 바뀌면 이름도 바뀐다.
+ *   - 그 밖(Supabase API·사진 등 다른 오리진): 손대지 않는다.
+ *
+ * 주소는 전부 이 워커의 범위(scope) 기준이다 — 최상위(`/`)에 올리든 하위 경로(`/meepick/`)에
+ * 올리든 같은 파일로 동작한다.
  */
 const SHELL_CACHE = 'meepick-shell-v1';
-const MEDIA_CACHE = 'meepick-media-v1';
-const KEEP = [SHELL_CACHE, MEDIA_CACHE];
+// 예전에 쓰던 사진 캐시(meepick-media-v1)는 여기 없으므로 activate에서 지워진다.
+const KEEP = [SHELL_CACHE];
 
-/** 사진 캐시 상한(장). 넘으면 오래된 것부터 버린다. 200장이면 대략 40~60MB다. */
-const MEDIA_LIMIT = 200;
-
-/** 이 크기를 넘는 사진은 캐시하지 않는다 — 움짤 몇 개가 캐시를 통째로 먹는 걸 막는다. */
-const MEDIA_MAX_BYTES = 2 * 1024 * 1024;
+/** 앱이 올라간 경로. 끝에 `/`가 붙는다 — `/` 또는 `/meepick/`. */
+const BASE = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', (event) => {
   // 첫 화면만 미리 담아 둔다. 나머지 해시 파일명은 빌드마다 달라 여기서 알 수 없다 —
@@ -31,7 +30,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(['/', '/manifest.json', '/icon-192.png']))
+      .then((cache) => cache.addAll([BASE, `${BASE}manifest.json`, `${BASE}icon-192.png`]))
       // 아이콘 하나가 없다고 워커 설치 자체가 실패하면 오프라인 기능이 통째로 사라진다.
       .catch(() => undefined)
       .then(() => self.skipWaiting())
@@ -48,13 +47,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** 캐시가 상한을 넘으면 오래된 항목부터 지운다(넣은 순서대로 쌓인다). */
-async function trim(cacheName, limit) {
-  const cache = await caches.open(cacheName);
-  const keys = await cache.keys();
-  for (let i = 0; i < keys.length - limit; i += 1) await cache.delete(keys[i]);
-}
-
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const hit = await cache.match(request);
@@ -63,11 +55,7 @@ async function cacheFirst(request, cacheName) {
   const res = await fetch(request);
   // 206(부분 응답)·오류는 담지 않는다. 반쪽 파일을 캐시하면 다음부터 계속 깨진다.
   if (res.ok && res.status === 200) {
-    const size = Number(res.headers.get('content-length') ?? 0);
-    if (cacheName !== MEDIA_CACHE || size <= MEDIA_MAX_BYTES) {
-      await cache.put(request, res.clone());
-      if (cacheName === MEDIA_CACHE) void trim(MEDIA_CACHE, MEDIA_LIMIT);
-    }
+    await cache.put(request, res.clone());
   }
   return res;
 }
@@ -80,8 +68,8 @@ async function networkFirst(request) {
     return res;
   } catch (e) {
     // 이 주소의 캐시가 없으면 첫 화면이라도 준다 — expo는 라우트마다 html을 따로 만드는데,
-    // 어느 화면이든 같은 앱이 뜨므로 '/'로 대신해도 사용자가 보는 결과는 같다.
-    const hit = (await cache.match(request)) ?? (await cache.match('/'));
+    // 어느 화면이든 같은 앱이 뜨므로 첫 화면으로 대신해도 사용자가 보는 결과는 같다.
+    const hit = (await cache.match(request)) ?? (await cache.match(BASE));
     if (hit) return hit;
     throw e;
   }
@@ -100,11 +88,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(request));
     return;
   }
-  if (url.pathname.startsWith('/_expo/')) {
+  if (url.pathname.startsWith(`${BASE}_expo/`)) {
     event.respondWith(cacheFirst(request, SHELL_CACHE));
-    return;
-  }
-  if (url.pathname.startsWith('/media/') && !url.pathname.startsWith('/media/upload')) {
-    event.respondWith(cacheFirst(request, MEDIA_CACHE));
   }
 });

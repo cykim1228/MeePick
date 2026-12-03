@@ -1,0 +1,19 @@
+{
+  "framework": null,
+  "buildCommand": "MEEPICK_BASE_PATH=/meepick npx expo export --platform web --output-dir dist/meepick",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/", "destination": "/meepick", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/meepick/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/meepick/_expo/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}

@@ -8,8 +8,8 @@ const BUCKET = 'game-images';
 /**
  * 저장소 객체 키 → 공개 URL. 기록 화면처럼 Game 객체 없이 경로만 있을 때 쓴다.
  *
- * 표지는 두 곳에 있다 — 노션에서 임포트한 것은 Supabase Storage에, 앱에서 올린 것은 NAS에.
- * 게시글 사진과 같은 규칙(`nas/` 접두사)으로 가른다.
+ * 표지는 두 버킷에 있다 — 노션에서 임포트한 것은 `game-images`에, 앱에서 올린 것은
+ * 게시글 사진과 같은 버킷에. `nas/` 접두사로 가른다.
  */
 export function storageImageUrl(path: string | null): string | null {
   if (!path) return null;

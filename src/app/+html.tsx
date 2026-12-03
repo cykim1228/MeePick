@@ -6,6 +6,9 @@ import type { PropsWithChildren } from 'react';
  * PWA 매니페스트를 연결해 태블릿/폰 홈 화면에 "앱처럼" 설치할 수 있게 한다 —
  * 주소창 없는 전체화면(standalone)으로 뜬다. 네이티브 빌드에는 영향이 없다.
  */
+/** 하위 경로(`/meepick`)에 올린 배포에서는 그 경로, 최상위 배포에서는 빈 문자열. */
+const BASE_PATH = process.env.EXPO_BASE_URL ?? '';
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="ko">
@@ -21,13 +24,13 @@ export default function Root({ children }: PropsWithChildren) {
         {/* 외부 공개용 — 링크를 아는 사람만 보면 되고 검색엔진에 실릴 이유는 없다. */}
         <meta name="robots" content="noindex" />
 
-        <link rel="manifest" href="/manifest.json" />
+        <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
         {/* 팔레트와 동일한 값 — src/constants/theme.ts의 background */}
         <meta name="theme-color" content="#F7F2E9" media="(prefers-color-scheme: light)" />
         <meta name="theme-color" content="#161310" media="(prefers-color-scheme: dark)" />
 
         {/* iOS 홈 화면 추가 */}
-        <link rel="apple-touch-icon" href="/icon-192.png" />
+        <link rel="apple-touch-icon" href={`${BASE_PATH}/icon-192.png`} />
         {/* 표준 이름과 iOS 옛 이름을 함께 둔다 — 사파리가 아직 옛 이름을 본다. */}
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -81,7 +84,7 @@ export default function Root({ children }: PropsWithChildren) {
               __html: `
                 if ('serviceWorker' in navigator) {
                   window.addEventListener('load', function () {
-                    navigator.serviceWorker.register('/sw.js').catch(function () {});
+                    navigator.serviceWorker.register('${BASE_PATH}/sw.js').catch(function () {});
                   });
                 }
               `,

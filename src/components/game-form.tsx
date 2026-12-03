@@ -95,7 +95,7 @@ export function GameForm({
         : [...input[key], value],
     });
 
-  /** 표지 한 장. 사진과 같은 통로(NAS)로 올리고 경로만 저장한다. */
+  /** 표지 한 장. 게시글 사진과 같은 통로로 올리고 경로만 저장한다. */
   const pickCover = async () => {
     setImageError(null);
     const [file] = await pickImages(false);
