@@ -17,6 +17,7 @@ import {
   RecordCard,
 } from '@/components/profile-parts';
 import { LoadingView } from '@/components/state-views';
+import { ZzanServices } from '@/components/zzan-services';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useFeed, useMyProfile } from '@/features/community/hooks';
 import { openHistoryOf, openPost } from '@/features/community/navigation';
@@ -388,6 +389,8 @@ export default function ProfileScreen() {
             <Text style={[t.body, { color: c.danger, fontWeight: '600' }]}>로그아웃</Text>
           </Pressable>
         </View>
+
+        <ZzanServices />
       </ScrollView>
 
       <CenterModal visible={!!openGame} onClose={() => setOpenGame(null)}>

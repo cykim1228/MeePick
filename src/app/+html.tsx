@@ -9,6 +9,14 @@ import type { PropsWithChildren } from 'react';
 /** 하위 경로(`/meepick`)에 올린 배포에서는 그 경로, 최상위 배포에서는 빈 문자열. */
 const BASE_PATH = process.env.EXPO_BASE_URL ?? '';
 
+/**
+ * 링크 미리보기(OG)에 넣는 주소. 미리보기를 긁어 가는 쪽은 상대 주소를 못 읽어서 전체 주소가 필요하다.
+ * 미픽은 짠허브 아래 `/meepick`으로 열리므로 그 주소를 대표 주소로 쓴다.
+ */
+const SITE_URL = 'https://zzan-hub.vercel.app/meepick';
+const SITE_TITLE = '미픽 — 오늘 뭐 할지 골라주는 보드게임 기록';
+const SITE_DESCRIPTION = '보드게임 소장 목록에서 인원·시간에 맞는 게임을 추천받고, 플레이 기록을 남겨요.';
+
 export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="ko">
@@ -23,6 +31,19 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="description" content="집 보드게임 소장 목록 — 오늘 뭐 할지 골라주는 앱" />
         {/* 외부 공개용 — 링크를 아는 사람만 보면 되고 검색엔진에 실릴 이유는 없다. */}
         <meta name="robots" content="noindex" />
+
+        {/* 카카오톡 등에 링크를 공유했을 때 뜨는 미리보기 */}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="미픽" />
+        <meta property="og:locale" content="ko_KR" />
+        <meta property="og:title" content={SITE_TITLE} />
+        <meta property="og:description" content={SITE_DESCRIPTION} />
+        <meta property="og:url" content={SITE_URL} />
+        <meta property="og:image" content={`${SITE_URL}/og.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={SITE_TITLE} />
+        <meta name="twitter:card" content="summary_large_image" />
 
         <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
         {/* 팔레트와 동일한 값 — src/constants/theme.ts의 background */}

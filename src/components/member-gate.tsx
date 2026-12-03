@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ZzanServices } from '@/components/zzan-services';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { applyProfile } from '@/features/community/hooks';
 import { redeemInvite } from '@/features/community/queries';
@@ -31,6 +32,7 @@ export function MemberGate() {
         <Text style={[styles.body, { color: c.textSecondary }]}>
           메뉴의 🔒 를 눌러 로그인하세요. 게임 목록은 로그인 없이도 볼 수 있습니다.
         </Text>
+        <ZzanServices />
       </View>
     );
   }
