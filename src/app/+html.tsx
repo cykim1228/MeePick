@@ -65,6 +65,12 @@ export default function Root({ children }: PropsWithChildren) {
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
 
+        {/* 화면이 그려지기 전에 바탕 테마를 정한다 — 고른 값(zzan.theme)이 없으면 기기 설정. 이후에는 use-color-scheme.web.ts가 맞춘다. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var v=null;try{v=localStorage.getItem("zzan.theme")}catch(e){}document.documentElement.dataset.theme=v==="light"||v==="dark"?v:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"})()`,
+          }}
+        />
         <ScrollViewStyleReset />
         {/* 1) 배경을 팔레트와 맞춘다 — 흰 body가 비치는 것 방지.
             2) 문서 스크롤을 잠근다 — 스크롤은 목록(FlatList) 안에서만 일어나야 한다.
@@ -74,9 +80,9 @@ export default function Root({ children }: PropsWithChildren) {
           dangerouslySetInnerHTML={{
             __html: `
               html, body, #root { background-color: #F5F2EC; }
-              @media (prefers-color-scheme: dark) {
-                html, body, #root { background-color: #1B1B1B; }
-              }
+              html { color-scheme: light; }
+              html[data-theme="dark"] { color-scheme: dark; }
+              html[data-theme="dark"], html[data-theme="dark"] body, html[data-theme="dark"] #root { background-color: #1B1B1B; }
               /* react-native-web은 글자마다 시스템 글꼴 클래스를 붙인다. 글꼴을 따로 지정하지 않은 글자만 Pretendard로 바꾼다. */
               html body [class*="css-text-"]:not([class*="r-fontFamily-"]),
               html body input, html body textarea {

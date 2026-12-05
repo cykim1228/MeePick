@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Icon, type IconName } from '@/components/icon';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { ZZAN_HUB_URL } from '@/components/zzan-services';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { refreshActivity, useUnread } from '@/features/community/activity';
@@ -252,6 +253,7 @@ export function TopBar(props: TabListProps) {
           짠짠의 다른 서비스 →
         </Text>
       </Pressable>
+      <ThemeToggle />
       <View style={styles.tabGroup}>{props.children}</View>
     </View>
   );
@@ -293,7 +295,6 @@ const styles = StyleSheet.create({
   brand: { ...Typography.subtitle, letterSpacing: 0.3, flexShrink: 0 },
   // 로고 바로 오른쪽에 붙고, 남는 폭은 이 뒤로 밀어 탭을 오른쪽 끝에 둔다.
   hubLink: {
-    marginRight: 'auto',
     flexShrink: 1,
     minWidth: 0,
     justifyContent: 'center',
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   hubLinkLabel: { ...Typography.caption, fontWeight: '600' },
-  tabGroup: { flexDirection: 'row', gap: Spacing.one },
+  tabGroup: { flexDirection: 'row', gap: Spacing.one, marginLeft: 'auto' },
   tabButton: {
     flexDirection: 'row',
     alignItems: 'center',

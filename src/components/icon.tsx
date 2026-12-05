@@ -29,7 +29,9 @@ export type IconName =
   | 'lock'
   | 'chevronRight'
   | 'search'
-  | 'bell';
+  | 'bell'
+  | 'sun'
+  | 'moon';
 
 export function Icon({
   name,
@@ -163,6 +165,15 @@ export function Icon({
       )}
 
       {name === 'chevronRight' && <Path d="M9.5 5.5 16 12l-6.5 6.5" {...common} />}
+
+      {name === 'sun' && (
+        <>
+          <Circle cx="12" cy="12" r="4" {...common} />
+          <Path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" {...common} />
+        </>
+      )}
+
+      {name === 'moon' && <Path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" {...common} />}
 
       {name === 'bell' && (
         <>
