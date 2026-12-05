@@ -47,8 +47,8 @@ export default function Root({ children }: PropsWithChildren) {
 
         <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
         {/* 팔레트와 동일한 값 — src/constants/theme.ts의 background */}
-        <meta name="theme-color" content="#F7F2E9" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#161310" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#F5F2EC" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1B1B1B" media="(prefers-color-scheme: dark)" />
 
         {/* iOS 홈 화면 추가 */}
         <link rel="apple-touch-icon" href={`${BASE_PATH}/icon-192.png`} />
@@ -66,9 +66,9 @@ export default function Root({ children }: PropsWithChildren) {
         <style
           dangerouslySetInnerHTML={{
             __html: `
-              html, body, #root { background-color: #F7F2E9; }
+              html, body, #root { background-color: #F5F2EC; }
               @media (prefers-color-scheme: dark) {
-                html, body, #root { background-color: #161310; }
+                html, body, #root { background-color: #1B1B1B; }
               }
               html { height: 100%; }
               body {

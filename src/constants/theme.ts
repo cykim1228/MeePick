@@ -9,19 +9,20 @@ import { Platform } from 'react-native';
 
 // 색은 의미 기반 이름을 쓴다. 화면에서 원시 색상값을 직접 참조하면 의미가 바뀔 때 전수 수정이 필요하다.
 //
-// 팔레트는 보드게임 테이블의 웜 톤 — 종이 보드의 크림, 테라코타(미플), 펠트 그린.
-// 템플릿 기본 흑백은 도구처럼 보이고, 이 앱은 놀 거리를 고르는 앱이다.
+// 바탕·표면·글자·테두리는 짠허브와 같은 값을 쓴다 (Astryx neutral 테마: https://github.com/meta/astryx).
+// 강조색과 배지는 보드게임 테이블의 웜 톤을 남겼다 — 테라코타(미플), 펠트 그린.
+// 강조까지 흑백으로 바꾸면 도구처럼 보이고, 이 앱은 놀 거리를 고르는 앱이다.
 export const Colors = {
   light: {
-    text: '#241E15',
+    text: '#000000',
     /** 화면 바탕 — 따뜻한 종이색 */
-    background: '#F7F2E9',
+    background: '#F5F2EC',
     /** 카드·입력창 표면 */
     backgroundElement: '#FFFFFF',
     /** 눌림·선택·표지 대체 배경 */
-    backgroundSelected: '#EDE5D6',
-    textSecondary: '#6F6455',
-    border: '#E0D6C4',
+    backgroundSelected: '#EBE8E1',
+    textSecondary: '#474747',
+    border: '#DEDBD4',
     /** 주요 액션 — 테라코타 */
     accent: '#C24E2B',
     onAccent: '#FFF6EE',
@@ -41,12 +42,12 @@ export const Colors = {
     tagMechanic: '#A34E68',
   },
   dark: {
-    text: '#F2EBDF',
-    background: '#161310',
-    backgroundElement: '#211D17',
-    backgroundSelected: '#2E2820',
-    textSecondary: '#A99E8C',
-    border: '#3B342A',
+    text: '#FFFFFF',
+    background: '#1B1B1B',
+    backgroundElement: '#262626',
+    backgroundSelected: '#303030',
+    textSecondary: '#B9B9B9',
+    border: '#3A3A3A',
     accent: '#E58A63',
     onAccent: '#33150A',
     badgeBest: '#63C695',
