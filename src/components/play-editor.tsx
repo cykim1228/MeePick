@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
   },
   buttonText: { ...Typography.body, fontWeight: '600' },
 });

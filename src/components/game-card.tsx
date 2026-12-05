@@ -26,6 +26,11 @@ type Props = {
   likeCount?: number;
   onPress: () => void;
   onToggleLike?: () => void;
+  /**
+   * row는 한 줄짜리 목록 — 표지를 작게 왼쪽에 두고 글자를 옆에 놓는다.
+   * 격자는 표지로 고르는 화면에, 줄은 이름을 아는 게임을 빨리 찾는 화면에 맞는다.
+   */
+  layout?: 'grid' | 'row';
 };
 
 export function GameCard({
@@ -36,6 +41,7 @@ export function GameCard({
   likeCount = 0,
   onPress,
   onToggleLike,
+  layout = 'grid',
 }: Props) {
   const c = useTheme();
   const fit = playerCount === null ? null : playerFit(game, playerCount);
@@ -49,6 +55,77 @@ export function GameCard({
       : fit === 'recommended'
         ? `${playerCount}인 추천`
         : null;
+
+  if (layout === 'row') {
+    const badge = playing ? '게임중' : fitLabel;
+    return (
+      <View
+        style={[
+          styles.rowCard,
+          { backgroundColor: c.backgroundElement, borderColor: selected ? c.accent : c.border },
+        ]}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${game.titleKo}, ${playerLabel(game)}, ${playtimeLabel(game.minPlaytime, game.maxPlaytime)}`}
+          style={({ pressed }) => [styles.rowPress, { opacity: pressed ? 0.85 : 1 }]}>
+          <View style={[styles.rowCover, { backgroundColor: c.backgroundSelected }]}>
+            {imageUrl ? (
+              <Image
+                source={{ uri: imageUrl }}
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                transition={150}
+                accessibilityIgnoresInvertColors
+              />
+            ) : (
+              <Text style={[styles.rowFallback, { color: c.textSecondary }]} numberOfLines={1}>
+                {game.titleKo.slice(0, 1)}
+              </Text>
+            )}
+          </View>
+          <View style={styles.rowBody}>
+            <Text style={[styles.rowTitle, { color: c.text }]} numberOfLines={1}>
+              {game.titleKo}
+            </Text>
+            <Text style={[styles.meta, { color: c.textSecondary }]} numberOfLines={1}>
+              {playerLabel(game)} · {playtimeLabel(game.minPlaytime, game.maxPlaytime)} ·{' '}
+              {weightLabel(game.weight)}
+            </Text>
+            <View style={styles.rowTags}>
+              {badge && (
+                <Tag
+                  label={badge}
+                  color={playing ? c.accent : fit === 'best' ? c.badgeBest : c.badgeRecommended}
+                />
+              )}
+              <Tag
+                label={`${game.playCount}회`}
+                color={game.playCount === 0 ? c.badgeNew : c.textSecondary}
+              />
+              {neglect === 'long' && <Tag label="오랜만" color={c.badgeNew} />}
+              {game.categories.slice(0, 1).map((cat) => (
+                <Tag key={cat} label={cat} color={c.textSecondary} />
+              ))}
+            </View>
+          </View>
+        </Pressable>
+        {onToggleLike && (
+          <Pressable
+            onPress={onToggleLike}
+            accessibilityRole="button"
+            accessibilityLabel={liked ? `${game.titleKo} 하트 취소` : `${game.titleKo} 하트`}
+            hitSlop={8}
+            style={styles.rowLike}>
+            <Icon name="heart" size={20} color={liked ? c.danger : c.textSecondary} filled={liked} />
+            {likeCount > 0 && (
+              <Text style={[styles.meta, { color: c.textSecondary, fontWeight: '700' }]}>{likeCount}</Text>
+            )}
+          </Pressable>
+        )}
+      </View>
+    );
+  }
 
   return (
     /* 하트는 카드 열기와 겹치면 안 되는 별개의 버튼이다. 카드 Pressable 안에 넣으면
@@ -197,6 +274,27 @@ const styles = StyleSheet.create({
   },
   likeCount: { ...Typography.caption, color: '#fff', fontWeight: '700' },
   body: { gap: Spacing.one, padding: Spacing.three },
+  rowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  rowPress: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.two },
+  rowCover: {
+    width: 68,
+    height: 68,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.md,
+    overflow: 'hidden',
+  },
+  rowFallback: { ...Typography.title },
+  rowBody: { flex: 1, minWidth: 0, gap: 2 },
+  rowTitle: { ...Typography.body, fontWeight: '700' },
+  rowTags: { flexDirection: 'row', gap: Spacing.one, marginTop: 2, overflow: 'hidden' },
+  rowLike: { alignItems: 'center', justifyContent: 'center', minWidth: 48, minHeight: 48, gap: 2 },
   title: { ...Typography.subtitle },
   meta: { ...Typography.caption },
   tagRow: {

@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  card: { borderRadius: Radius.md, borderWidth: 2, overflow: 'hidden' },
+  card: { borderRadius: Radius.lg, borderWidth: 2, overflow: 'hidden' },
   cover: { aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   mark: {
     position: 'absolute',

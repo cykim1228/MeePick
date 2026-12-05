@@ -36,6 +36,7 @@ import {
 } from '@/lib/dates';
 
 const STATUSES: RsvpStatus[] = ['going', 'maybe', 'no'];
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 /** 목록으로 볼지 달력으로 볼지. 고른 쪽을 기억한다. */
 type Mode = 'list' | 'calendar';
@@ -374,6 +375,7 @@ function MeetupCard({
   };
   // 오늘 열리는 모임에만 시작 버튼을 낸다. 다음 주 일정에 붙어 있으면 잘못 누르기만 좋다.
   const today = localDateOf(meetup.startsAt) === localToday();
+  const when = new Date(meetup.startsAt);
 
   return (
     <View
@@ -394,34 +396,52 @@ function MeetupCard({
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`${meetup.title} 모임 보기`}
-          style={({ pressed }) => [styles.cardHeadText, pressed && styles.pressed]}>
-          <View style={styles.whenRow}>
-            <View
-              style={[
-                styles.dday,
-                {
-                  backgroundColor: past
-                    ? c.backgroundSelected
-                    : soon
-                      ? c.accent
-                      : c.badgeRecommended,
-                },
-              ]}>
-              <Text style={[styles.ddayText, { color: past ? c.textSecondary : c.onAccent }]}>
-                {dDay(meetup.startsAt)}
-              </Text>
-            </View>
-            <Text style={[styles.when, { color: c.textSecondary }]} numberOfLines={1}>
-              {formatMeetupTime(meetup.startsAt)}
+          style={({ pressed }) => [styles.cardHeadMain, pressed && styles.pressed]}>
+          {/* 달력 한 칸 — 일정은 '언제'가 먼저 읽혀야 한다. 글줄 속 날짜는 카드를 훑을 때 안 보인다. */}
+          <View
+            style={[
+              styles.dateTile,
+              { backgroundColor: past ? c.backgroundSelected : soon ? c.accent : `${c.accent}1F` },
+            ]}>
+            <Text style={[styles.dateMonth, { color: past ? c.textSecondary : soon ? c.onAccent : c.accent }]}>
+              {when.getMonth() + 1}월
+            </Text>
+            <Text style={[styles.dateDay, { color: past ? c.textSecondary : soon ? c.onAccent : c.accent }]}>
+              {when.getDate()}
+            </Text>
+            <Text style={[styles.dateMonth, { color: past ? c.textSecondary : soon ? c.onAccent : c.accent }]}>
+              {WEEKDAYS[when.getDay()]}
             </Text>
           </View>
-          <View style={styles.titleRow}>
-            <Text style={[styles.title, styles.titleText, { color: c.text }]}>{meetup.title}</Text>
-            <Icon name="chevronRight" size={16} color={c.textSecondary} />
+          <View style={styles.cardHeadText}>
+            <View style={styles.whenRow}>
+              <View
+                style={[
+                  styles.dday,
+                  {
+                    backgroundColor: past
+                      ? c.backgroundSelected
+                      : soon
+                        ? c.accent
+                        : c.badgeRecommended,
+                  },
+                ]}>
+                <Text style={[styles.ddayText, { color: past ? c.textSecondary : c.onAccent }]}>
+                  {dDay(meetup.startsAt)}
+                </Text>
+              </View>
+              <Text style={[styles.when, { color: c.textSecondary }]} numberOfLines={1}>
+                {formatMeetupTime(meetup.startsAt)}
+              </Text>
+            </View>
+            <View style={styles.titleRow}>
+              <Text style={[styles.title, styles.titleText, { color: c.text }]}>{meetup.title}</Text>
+              <Icon name="chevronRight" size={16} color={c.textSecondary} />
+            </View>
+            {!!meetup.place && (
+              <Text style={[styles.body, { color: c.textSecondary }]}>{meetup.place}</Text>
+            )}
           </View>
-          {!!meetup.place && (
-            <Text style={[styles.body, { color: c.textSecondary }]}>{meetup.place}</Text>
-          )}
         </Pressable>
         {/* 카드 흐름에 넣으면 일정 내용이 아래로 밀려, 누른 지점과 메뉴가 멀어진다. */}
         {mine && (
@@ -575,11 +595,17 @@ function MeetupCard({
                 style={[
                   styles.rsvp,
                   {
-                    backgroundColor: on ? c.accent : 'transparent',
-                    borderColor: on ? c.accent : c.border,
+                    // '참석'만 브랜드색으로 채운다. 미정·불참까지 같은 색이면 훑어볼 때
+                    // 내가 간다고 한 일정과 안 간다고 한 일정이 똑같아 보인다.
+                    backgroundColor: on ? (s === 'going' ? c.accent : c.backgroundSelected) : 'transparent',
+                    borderColor: on ? (s === 'going' ? c.accent : c.backgroundSelected) : c.border,
                   },
                 ]}>
-                <Text style={[styles.rsvpText, { color: on ? c.onAccent : c.textSecondary }]}>
+                <Text
+                  style={[
+                    styles.rsvpText,
+                    { color: on ? (s === 'going' ? c.onAccent : c.text) : c.textSecondary },
+                  ]}>
                   {RSVP_LABEL[s]}
                 </Text>
               </Pressable>
@@ -614,7 +640,7 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
     { key: 'calendar', label: '달력', icon: 'calendar' },
   ];
   return (
-    <View style={[styles.toggle, { borderColor: c.border, backgroundColor: c.backgroundElement }]}>
+    <View style={[styles.toggle, { borderColor: c.backgroundSelected, backgroundColor: c.backgroundSelected }]}>
       {items.map((item) => {
         const on = mode === item.key;
         return (
@@ -623,10 +649,10 @@ function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => 
             onPress={() => onChange(item.key)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={[styles.toggleItem, on && { backgroundColor: c.accent }]}>
-            <Icon name={item.icon} size={16} color={on ? c.onAccent : c.textSecondary} />
+            style={[styles.toggleItem, on && [Shadow.card, { backgroundColor: c.backgroundElement }]]}>
+            <Icon name={item.icon} size={16} color={on ? c.text : c.textSecondary} />
             <Text
-              style={[styles.caption, styles.bold, { color: on ? c.onAccent : c.textSecondary }]}>
+              style={[styles.caption, styles.bold, { color: on ? c.text : c.textSecondary }]}>
               {item.label}
             </Text>
           </Pressable>
@@ -907,7 +933,16 @@ const styles = StyleSheet.create({
   pastCard: { opacity: 0.65 },
   // 메뉴가 아래 내용에 가리지 않게 머리말을 위 층으로 올린다.
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two, zIndex: 20 },
-  cardHeadText: { flex: 1, gap: Spacing.one },
+  cardHeadMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
+  cardHeadText: { flex: 1, minWidth: 0, gap: Spacing.one },
+  dateTile: {
+    width: TouchTarget.primary,
+    paddingVertical: Spacing.one,
+    alignItems: 'center',
+    borderRadius: Radius.md,
+  },
+  dateMonth: { ...Typography.caption, fontWeight: '700' },
+  dateDay: { ...Typography.title, fontWeight: '800' },
   whenRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dday: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: Radius.full },
   ddayText: { ...Typography.caption, fontWeight: '700' },
@@ -997,6 +1032,6 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
   },
 });

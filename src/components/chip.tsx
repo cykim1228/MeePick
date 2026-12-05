@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
+import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useType } from '@/hooks/use-type';
@@ -11,10 +11,12 @@ type Props = {
   /** 이 칩을 눌렀을 때 남는 결과 수. 0건이 될 칩을 누르기 전에 알 수 있어야 한다. */
   count?: number;
   disabled?: boolean;
+  /** sm은 목록 바로 위의 보조 동작(초기화·룰렛)용 — 필터 칩보다 한 단계 낮다. */
+  size?: 'md' | 'sm';
   onPress: () => void;
 };
 
-export function Chip({ label, selected = false, count, disabled = false, onPress }: Props) {
+export function Chip({ label, selected = false, count, disabled = false, size = 'md', onPress }: Props) {
   const c = useTheme();
   // 칩은 앱 전체에서 가장 많이 쓰이는 요소라, 여기 크기가 화면 밀도를 좌우한다.
   const t = useType();
@@ -34,13 +36,19 @@ export function Chip({ label, selected = false, count, disabled = false, onPress
       style={({ pressed }) => [
         styles.chip,
         phone && styles.chipCompact,
+        size === 'sm' && styles.chipSmall,
         {
           backgroundColor: selected ? c.accent : c.backgroundElement,
           borderColor: selected ? c.accent : c.border,
           opacity: dimmed ? 0.4 : pressed ? 0.75 : 1,
         },
       ]}>
-      <Text style={[styles.label, t.body, { fontWeight: '600', color: selected ? c.onAccent : c.text }]}>
+      <Text
+        style={[
+          styles.label,
+          size === 'sm' ? t.caption : t.body,
+          { fontWeight: '600', color: selected ? c.onAccent : c.text },
+        ]}>
         {label}
       </Text>
       {count !== undefined && (
@@ -61,9 +69,11 @@ export function Chip({ label, selected = false, count, disabled = false, onPress
 
 const styles = StyleSheet.create({
   chipCompact: { minHeight: 38, paddingHorizontal: Spacing.two, gap: Spacing.one },
+  chipSmall: { minHeight: 36, paddingHorizontal: Spacing.three, gap: Spacing.one },
   countCompact: { minWidth: 20, paddingHorizontal: 3 },
   chip: {
-    minHeight: TouchTarget.primary,
+    // 손가락 최소선(44)보다 살짝 크게. 56이면 조건 세 줄만으로 화면 1/4을 먹는다.
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,

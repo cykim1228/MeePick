@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
     paddingHorizontal: Spacing.four,
   },
   cancelButton: { borderWidth: 1 },

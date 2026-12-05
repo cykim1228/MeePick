@@ -145,6 +145,24 @@ export function TabButton({
     // 하단 바는 아이콘 위·글자 아래. 알약 배경 대신 색으로만 선택을 표시한다 —
     // 좁은 폭에서 칸마다 배경을 칠하면 답답해 보인다.
     const tint = isFocused ? c.accent : c.textSecondary;
+    // 가운데 '게임'은 이 앱이 존재하는 이유다. 색 동그라미로 띄워, 어느 탭에 있든
+    // "오늘 뭐 할까"로 돌아가는 길이 엄지 바로 아래에 보이게 한다.
+    if (icon === 'dice') {
+      return (
+        <Pressable {...props} style={({ pressed }) => [styles.bottomItem, pressed && styles.pressed]}>
+          <View
+            style={[
+              styles.mainTab,
+              { backgroundColor: isFocused ? c.accent : `${c.accent}1F` },
+            ]}>
+            <Icon name="dice" size={22} color={isFocused ? c.onAccent : c.accent} />
+          </View>
+          <Text style={[styles.bottomLabel, { color: c.accent }]} numberOfLines={1}>
+            {children}
+          </Text>
+        </Pressable>
+      );
+    }
     return (
       <Pressable {...props} style={({ pressed }) => [styles.bottomItem, pressed && styles.pressed]}>
         <View>
@@ -279,6 +297,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
+  },
+  mainTab: {
+    width: 48,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
   },
   bottomLabel: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
   dot: {

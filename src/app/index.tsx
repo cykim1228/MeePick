@@ -1,25 +1,20 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
 import { ChipRow } from '@/components/chip-row';
 import { GameCard } from '@/components/game-card';
 import { CenterModal } from '@/components/center-modal';
-import { CollapsibleFilterSection } from '@/components/filter-section';
+import { FilterRow } from '@/components/filter-row';
 import { GameDetail } from '@/components/game-detail';
 import { GameForm } from '@/components/game-form';
 import { PlaySheet } from '@/components/play-sheet';
 import { Fab } from '@/components/fab';
+import { Icon } from '@/components/icon';
+import { SearchBar } from '@/components/search-bar';
+import { Segmented } from '@/components/segmented';
 import { ScreenTitle } from '@/components/screen-title';
 import { SessionSetup } from '@/components/session-setup';
 import { EmptyView, ErrorView, LoadingView } from '@/components/state-views';
@@ -44,6 +39,7 @@ import {
 } from '@/features/games/types';
 import { usePlayHistory, useSession } from '@/features/plays/hooks';
 import { computeStandings } from '@/features/plays/stats';
+import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useElapsedMinutes } from '@/hooks/use-elapsed-minutes';
 import { useGridColumns } from '@/hooks/use-grid-columns';
 import { gridKey, useGridRows } from '@/hooks/use-grid-rows';
@@ -92,9 +88,9 @@ export default function RecommendScreen() {
   const [recap, setRecap] = useState<{ count: number; winners: string; minutes: number; titles: string[] } | null>(
     null
   );
-  // 옵션이 많은 축은 기본 접힘 — 펼쳐두면 필터 영역이 목록을 밀어낸다.
-  const [themeSectionOpen, setThemeSectionOpen] = useState(false);
-  const [mechanicsSectionOpen, setMechanicsSectionOpen] = useState(false);
+  // 취향을 타는 축(장르·테마·메커니즘)은 기본 접힘 — 펼쳐두면 필터 영역이 목록을 밀어낸다.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const wide = useBreakpoint() !== 'compact';
 
   const { columns, onLayout } = useGridColumns(240);
 
@@ -269,6 +265,8 @@ export default function RecommendScreen() {
   }, [sessionKey]);
 
   const patch = (next: Partial<GameFilter>) => setFilter((f) => ({ ...f, ...next }));
+  const crew = session.sessionMembers;
+  const tagCount = filter.categories.length + filter.themes.length + filter.mechanics.length;
 
   /* ── 세션 게이트 — 게임 목록 전에 오늘의 멤버부터 ── */
   if (!session.ready) {
@@ -357,135 +355,196 @@ export default function RecommendScreen() {
         </View>
       )}
 
-      <ScreenTitle
-        title="오늘 뭐 할까?"
-        subtitle={
-          session.meetup
-            ? `${session.meetup.title} 진행 중`
-            : '조건을 고르면 지금 하기 좋은 순서로 보여드려요.'
-        }
-      />
+      <View style={[styles.hero, wide && styles.heroWide]}>
+        <View style={styles.heroText}>
+          <ScreenTitle
+            title="오늘 뭐 할까?"
+            subtitle={
+              session.meetup
+                ? `${session.meetup.title} 진행 중`
+                : '조건을 고르면 지금 하기 좋은 순서로 보여드려요.'
+            }
+          />
+        </View>
+        <View style={wide ? styles.heroSearch : undefined}>
+          <SearchBar
+            value={filter.query}
+            onChange={(query) => patch({ query })}
+            placeholder="게임 이름 검색"
+          />
+        </View>
+      </View>
 
-      <TextInput
-        value={filter.query}
-        onChangeText={(query) => patch({ query })}
-        placeholder="게임 이름 검색"
-        placeholderTextColor={c.textSecondary}
-        style={[
-          styles.search,
-          { color: c.text, backgroundColor: c.backgroundElement, borderColor: c.border },
-        ]}
-      />
+      {/* 오늘의 멤버 — 누구 기준 추천인지 맨 위에서 보이고, 누르면 바로 바꾼다. */}
+      {!session.error && (
+        <Pressable
+          onPress={() => setChangingMembers(true)}
+          accessibilityRole="button"
+          accessibilityLabel="오늘의 멤버 고르기"
+          style={({ pressed }) => [
+            styles.crew,
+            { backgroundColor: c.backgroundElement, borderColor: c.border, opacity: pressed ? 0.85 : 1 },
+          ]}>
+          {crew.length > 0 ? (
+            <>
+              <View style={styles.faces}>
+                {crew.slice(0, 5).map((m, i) => (
+                  <View
+                    key={m.id}
+                    style={[
+                      styles.face,
+                      { backgroundColor: c.accent, borderColor: c.backgroundElement, marginLeft: i ? -10 : 0 },
+                    ]}>
+                    <Text style={[styles.faceText, { color: c.onAccent }]}>{m.name.slice(0, 1)}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={styles.crewText}>
+                <Text style={[styles.crewTitle, { color: c.text }]}>오늘 {crew.length}명</Text>
+                <Text style={[styles.caption, { color: c.textSecondary }]} numberOfLines={1}>
+                  {crew.map((m) => m.name).join(' · ')}
+                </Text>
+              </View>
+              <Text style={[styles.caption, { color: c.accent, fontWeight: '700' }]}>변경</Text>
+            </>
+          ) : (
+            <>
+              <View style={[styles.face, { backgroundColor: `${c.accent}1F`, borderColor: 'transparent' }]}>
+                <Icon name="user" size={18} color={c.accent} />
+              </View>
+              <View style={styles.crewText}>
+                <Text style={[styles.crewTitle, { color: c.text }]}>오늘의 멤버를 골라 주세요</Text>
+                <Text style={[styles.caption, { color: c.textSecondary }]} numberOfLines={1}>
+                  인원수와 하트에 맞춰 추천 순서가 바뀌어요.
+                </Text>
+              </View>
+              <Text style={[styles.caption, { color: c.accent, fontWeight: '700' }]}>선택</Text>
+            </>
+          )}
+        </Pressable>
+      )}
 
-      {/* 인원수는 사용자가 가장 확실히 아는 값이므로 항상 노출되는 1차 필터로 둔다. */}
-      <Text style={[styles.groupLabel, { color: c.textSecondary }]}>몇 명이서?</Text>
-      <ChipRow
-        items={PLAYER_OPTIONS.map((n) => ({
-          key: String(n),
-          label: n === 10 ? '10명+' : `${n}명`,
-          selected: filter.playerCount === n,
-          onPress: () => patch({ playerCount: filter.playerCount === n ? null : n }),
-        }))}
-      />
+      {/* 조건 — 사람들이 바로 답할 수 있는 셋(인원·시간·난이도)만 늘 보이고,
+          장르처럼 취향을 타는 축은 접어 둔다. 여섯 축을 다 펴면 목록이 화면 밖으로 밀린다. */}
+      <View style={[styles.panel, { backgroundColor: c.backgroundElement, borderColor: c.border }]}>
+        <FilterRow label="인원">
+          <ChipRow
+            items={PLAYER_OPTIONS.map((n) => ({
+              key: String(n),
+              label: n === 10 ? '10명+' : `${n}명`,
+              selected: filter.playerCount === n,
+              onPress: () => patch({ playerCount: filter.playerCount === n ? null : n }),
+            }))}
+          />
+        </FilterRow>
 
-      <Text style={[styles.groupLabel, { color: c.textSecondary }]}>시간</Text>
-      <ChipRow
-        items={TIME_OPTIONS.map((o) => ({
-          key: o.value,
-          label: o.label,
-          count: timeCounts[o.value],
-          selected: filter.playtimeBand === o.value,
-          onPress: () => patch({ playtimeBand: filter.playtimeBand === o.value ? null : o.value }),
-        }))}
-      />
+        <FilterRow label="시간">
+          <ChipRow
+            items={TIME_OPTIONS.map((o) => ({
+              key: o.value,
+              label: o.label,
+              count: timeCounts[o.value],
+              selected: filter.playtimeBand === o.value,
+              onPress: () => patch({ playtimeBand: filter.playtimeBand === o.value ? null : o.value }),
+            }))}
+          />
+        </FilterRow>
 
-      <Text style={[styles.groupLabel, { color: c.textSecondary }]}>난이도</Text>
-      <ChipRow
-        items={WEIGHT_OPTIONS.map((o) => {
-          const on = filter.weightRange?.[0] === o.value[0] && filter.weightRange?.[1] === o.value[1];
-          return {
-            key: o.label,
-            label: o.label,
-            selected: on,
-            onPress: () => patch({ weightRange: on ? null : o.value }),
-          };
-        })}
-      />
+        <FilterRow label="난이도">
+          <ChipRow
+            items={WEIGHT_OPTIONS.map((o) => {
+              const on = filter.weightRange?.[0] === o.value[0] && filter.weightRange?.[1] === o.value[1];
+              return {
+                key: o.label,
+                label: o.label,
+                selected: on,
+                onPress: () => patch({ weightRange: on ? null : o.value }),
+              };
+            })}
+          />
+        </FilterRow>
 
-      <Text style={[styles.groupLabel, { color: c.textSecondary }]}>카테고리</Text>
-      <ChipRow
-        items={categories.map((v) => ({
-          key: v,
-          label: v,
-          count: categoryCounts[v],
-          selected: filter.categories.includes(v),
-          onPress: () => toggleTag('categories', v),
-        }))}
-      />
+        <Pressable
+          onPress={() => setMoreOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: moreOpen }}
+          style={[styles.moreToggle, { borderTopColor: c.border }]}>
+          <Text style={[styles.caption, { color: c.text, fontWeight: '700', flex: 1 }]}>
+            장르 · 테마 · 메커니즘
+            {tagCount > 0 && <Text style={{ color: c.accent }}>  {tagCount}개 선택</Text>}
+          </Text>
+          <Text style={[styles.caption, { color: c.textSecondary }]}>{moreOpen ? '접기 ▴' : '펼치기 ▾'}</Text>
+        </Pressable>
 
-      <CollapsibleFilterSection
-        label="테마"
-        selectedCount={filter.themes.length}
-        expanded={themeSectionOpen}
-        onToggle={() => setThemeSectionOpen((v) => !v)}>
-        <ChipRow
-          items={themesAll.map((v) => ({
-            key: v,
-            label: v,
-            count: themeCounts[v],
-            selected: filter.themes.includes(v),
-            onPress: () => toggleTag('themes', v),
-          }))}
-        />
-      </CollapsibleFilterSection>
+        {moreOpen && (
+          <>
+            <FilterRow label="장르">
+              <ChipRow
+                items={categories.map((v) => ({
+                  key: v,
+                  label: v,
+                  count: categoryCounts[v],
+                  selected: filter.categories.includes(v),
+                  onPress: () => toggleTag('categories', v),
+                }))}
+              />
+            </FilterRow>
+            <FilterRow label="테마">
+              <ChipRow
+                items={themesAll.map((v) => ({
+                  key: v,
+                  label: v,
+                  count: themeCounts[v],
+                  selected: filter.themes.includes(v),
+                  onPress: () => toggleTag('themes', v),
+                }))}
+              />
+            </FilterRow>
+            <FilterRow label="메커니즘">
+              <ChipRow
+                items={mechanicsAll.map((v) => ({
+                  key: v,
+                  label: v,
+                  count: mechanicCounts[v],
+                  selected: filter.mechanics.includes(v),
+                  onPress: () => toggleTag('mechanics', v),
+                }))}
+              />
+            </FilterRow>
+          </>
+        )}
+      </View>
 
-      <CollapsibleFilterSection
-        label="메커니즘"
-        selectedCount={filter.mechanics.length}
-        expanded={mechanicsSectionOpen}
-        onToggle={() => setMechanicsSectionOpen((v) => !v)}>
-        <ChipRow
-          items={mechanicsAll.map((v) => ({
-            key: v,
-            label: v,
-            count: mechanicCounts[v],
-            selected: filter.mechanics.includes(v),
-            onPress: () => toggleTag('mechanics', v),
-          }))}
-        />
-      </CollapsibleFilterSection>
-
-      <Text style={[styles.groupLabel, { color: c.textSecondary }]}>정렬</Text>
-      <ChipRow
-        items={SORTS.map((o) => ({
-          key: o.key,
-          label: o.label,
-          selected: filter.sort === o.key,
-          onPress: () => patch({ sort: o.key }),
-        }))}
-      />
-
-      <View style={styles.countRow}>
+      {/* 결과 줄 — 몇 개가 어떤 순서로 나왔는지, 그리고 못 고를 때의 룰렛. */}
+      <View style={styles.resultBar}>
         <Text style={[styles.count, { color: c.text }]}>
           {loading ? '불러오는 중…' : `${games.length}개`}
           {!loading && filter.playerCount !== null && (
-            <Text style={{ color: c.textSecondary }}>
-              {' '}· {filter.playerCount}명 기준 {SORTS.find((s) => s.key === filter.sort)?.label ?? ''}
-            </Text>
+            <Text style={[styles.caption, { color: c.textSecondary }]}>  {filter.playerCount}명 기준</Text>
           )}
         </Text>
         <View style={styles.countActions}>
-          {hasExtraFilters && <Chip label="분류 초기화" onPress={resetFilters} />}
+          {hasExtraFilters && <Chip size="sm" label="조건 초기화" onPress={resetFilters} />}
           {/* 조건은 맞는데 못 정할 때 — 현재 필터(인원 하드 필터 포함)를 통과한 게임 중 무작위 */}
           {filter.playerCount !== null && games.length > 0 && (
             <Chip
-              label="🎲 룰렛"
+              size="sm"
+              selected
+              label="🎲 아무거나 골라줘"
               onPress={() => {
                 const pick = games[Math.floor(Math.random() * games.length)];
                 if (pick) setSelectedId(pick.id);
               }}
             />
           )}
+        </View>
+        <View style={wide ? undefined : styles.sortFull}>
+          <Segmented
+            accessibilityLabel="정렬"
+            options={SORTS}
+            value={filter.sort}
+            onChange={(sort) => patch({ sort })}
+          />
         </View>
       </View>
     </View>
@@ -658,7 +717,7 @@ const styles = StyleSheet.create({
   column: { gap: Spacing.three },
   // 칸을 flex로 두면 줄이 언제나 정확히 채워진다 — 폭을 몇 픽셀 잘못 재도 여백이 남지 않는다.
   cell: { flex: 1 },
-  controls: { gap: Spacing.two, paddingBottom: Spacing.four },
+  controls: { gap: Spacing.three, paddingBottom: Spacing.two },
   sessionBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -674,7 +733,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     minHeight: TouchTarget.primary,
     paddingHorizontal: Spacing.three,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
   },
   playingText: { ...Typography.body, fontWeight: '700', flex: 1 },
   todayCard: {
@@ -683,8 +742,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   todayBody: { flex: 1, gap: 2 },
   todayTitle: { ...Typography.subtitle },
@@ -695,14 +754,54 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1,
   },
-  search: {
+  hero: { gap: Spacing.one },
+  heroWide: { flexDirection: 'row', alignItems: 'center', gap: Spacing.four },
+  heroText: { flex: 1 },
+  heroSearch: { width: 320 },
+  crew: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
     minHeight: TouchTarget.primary,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    ...Typography.body,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
+  faces: { flexDirection: 'row' },
+  face: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+    borderWidth: 2,
+  },
+  faceText: { fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  crewText: { flex: 1, minWidth: 0 },
+  crewTitle: { ...Typography.body, fontWeight: '700' },
+  panel: {
+    gap: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  moreToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: TouchTarget.min,
+    marginTop: Spacing.one,
+    paddingTop: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  resultBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+  sortFull: { width: '100%' },
   recapBackdrop: {
     flex: 1,
     alignItems: 'center',
@@ -723,16 +822,8 @@ const styles = StyleSheet.create({
   recapTitle: { fontSize: 52, lineHeight: 68, fontWeight: '800', letterSpacing: -1 },
   recapLine: { ...Typography.subtitle, textAlign: 'center' },
   recapActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
-  groupLabel: { ...Typography.label, marginTop: Spacing.three },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingRight: Spacing.three },
-  countRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
-    marginTop: Spacing.four,
-  },
-  count: { ...Typography.subtitle, flexShrink: 1 },
+  count: { ...Typography.subtitle, flexGrow: 1, flexShrink: 1 },
   countActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   caption: { ...Typography.caption },
 });

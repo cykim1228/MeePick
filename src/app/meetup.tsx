@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   playsCard: {
     gap: Spacing.two,
     padding: Spacing.three,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
   playList: { gap: 0 },

@@ -121,7 +121,11 @@ export default function FeedScreen() {
             onPress={openNotifications}
             accessibilityRole="button"
             accessibilityLabel={inbox.hasUnread ? '알림, 새 알림 있음' : '알림'}
-            style={({ pressed }) => [styles.bell, pressed && styles.pressed]}>
+            style={({ pressed }) => [
+              styles.bell,
+              { backgroundColor: c.backgroundElement, borderColor: c.border },
+              pressed && styles.pressed,
+            ]}>
             <Icon name="bell" size={22} color={c.text} />
             {inbox.hasUnread && (
               <View style={[styles.bellDot, { backgroundColor: c.accent, borderColor: c.background }]} />
@@ -193,11 +197,13 @@ const styles = StyleSheet.create({
   // 폰: 카드가 화면 폭을 꽉 쓰고 카드끼리는 선으로 나뉜다(인스타그램식).
   listPhone: { paddingHorizontal: 0, paddingTop: 0, gap: 0 },
   error: { ...Typography.caption, paddingTop: Spacing.one },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   search: { flex: 1, minWidth: 0 },
   bell: {
-    minWidth: TouchTarget.min,
-    minHeight: TouchTarget.min,
+    width: TouchTarget.min,
+    height: TouchTarget.min,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

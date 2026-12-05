@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Icon, type IconName } from '@/components/icon';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -40,14 +41,20 @@ export function EmptyView({
   title,
   hint,
   children,
+  icon = 'dice',
 }: {
   title: string;
   hint?: string;
   children?: React.ReactNode;
+  /** 빈 화면이 '고장'이 아니라 '아직 없음'으로 읽히도록 위에 얹는 그림 */
+  icon?: IconName;
 }) {
   const c = useTheme();
   return (
     <View style={styles.center}>
+      <View style={[styles.bubble, { backgroundColor: `${c.accent}1F` }]}>
+        <Icon name={icon} size={26} color={c.accent} />
+      </View>
       <Text style={[styles.title, { color: c.text }]}>{title}</Text>
       {hint && <Text style={[styles.body, { color: c.textSecondary }]}>{hint}</Text>}
       {children}
@@ -64,12 +71,19 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
   },
   title: { ...Typography.title, textAlign: 'center' },
-  body: { ...Typography.body, textAlign: 'center' },
+  body: { ...Typography.body, textAlign: 'center', maxWidth: 420 },
   caption: { ...Typography.caption },
   button: {
     minHeight: TouchTarget.primary,
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
+  },
+  bubble: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
   },
 });

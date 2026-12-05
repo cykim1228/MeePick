@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
+import { Icon } from '@/components/icon';
+import { MemberTile } from '@/components/member-tile';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useSession } from '@/features/plays/hooks';
 import { useTheme } from '@/hooks/use-theme';
@@ -88,67 +89,80 @@ export function SessionSetup({
     }
   };
 
+  // 누구를 골랐는지 이름으로 되읽어 준다 — 숫자만 보이면 한 명을 빠뜨려도 모른다.
+  const selectedNames = members.filter((m) => selected.includes(m.id)).map((m) => m.name);
+  const card = { backgroundColor: c.backgroundElement, borderColor: c.border };
+
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.headerRow}>
-          <Text style={[styles.h1, t.display, { color: c.text }]}>오늘 누구랑 하나요?</Text>
+          <View style={styles.headText}>
+            <Text style={[styles.eyebrow, { color: c.accent }]}>오늘의 모임</Text>
+            <Text style={[t.display, { color: c.text }]}>오늘 누구랑 하나요?</Text>
+            <Text style={[t.body, { color: c.textSecondary }]}>
+              멤버를 고르면 그 인원수에 맞는 게임을 추천해 드려요.
+            </Text>
+          </View>
           {onClose && (
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기" style={styles.close}>
-              <Text style={[styles.h1, { color: c.textSecondary }]}>✕</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="닫기"
+              style={[styles.close, { backgroundColor: c.backgroundSelected }]}>
+              <Icon name="close" size={18} color={c.text} />
             </Pressable>
           )}
         </View>
-        <Text style={[styles.sub, { color: c.textSecondary }]}>
-          멤버를 고르면 그 인원수에 맞는 게임을 추천해 드려요.
-        </Text>
-
-        <View style={styles.addRow}>
-          <TextInput
-            value={newName}
-            onChangeText={setNewName}
-            onSubmitEditing={() => void submitName()}
-            placeholder="손님 이름 (가입 안 한 사람)"
-            placeholderTextColor={c.textSecondary}
-            style={[
-              styles.input,
-              { color: c.text, backgroundColor: c.backgroundElement, borderColor: c.border },
-            ]}
-          />
-          <Pressable
-            onPress={() => void submitName()}
-            disabled={pending || !newName.trim()}
-            accessibilityRole="button"
-            style={[styles.addButton, { backgroundColor: c.accent, opacity: pending || !newName.trim() ? 0.4 : 1 }]}>
-            <Text style={[styles.addButtonText, { color: c.onAccent }]}>추가</Text>
-          </Pressable>
-        </View>
 
         {joined.length > 0 && (
-          <>
-            <Text style={[styles.sectionLabel, { color: c.textSecondary }]}>회원</Text>
-            <View style={styles.chipRow}>
+          <View style={[styles.card, card]}>
+            <View style={styles.cardHead}>
+              <Text style={[t.subtitle, { color: c.text }]}>회원</Text>
+              <Text style={[t.caption, { color: c.textSecondary }]}>{joined.length}명</Text>
+            </View>
+            <View style={styles.tiles}>
               {joined.map((m) => (
-                <Chip
+                <MemberTile
                   key={m.id}
-                  label={m.name}
+                  name={m.name}
                   selected={selected.includes(m.id)}
                   // 회원 이름은 프로필의 닉네임을 따라간다. 여기서 고치면 두 곳이 갈라진다.
                   onPress={() => toggle(m.id)}
                 />
               ))}
             </View>
-          </>
+          </View>
         )}
 
-        {guests.length > 0 && (
-          <>
-            <Text style={[styles.sectionLabel, { color: c.textSecondary }]}>손님</Text>
-            <View style={styles.chipRow}>
+        <View style={[styles.card, card]}>
+          <View style={styles.cardHead}>
+            <Text style={[t.subtitle, { color: c.text }]}>손님</Text>
+            <Text style={[t.caption, { color: c.textSecondary, flex: 1 }]} numberOfLines={1}>
+              가입 안 한 사람은 이름만 적어요
+            </Text>
+            {guests.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  setManaging((v) => !v);
+                  setEditing(null);
+                }}
+                accessibilityRole="button"
+                hitSlop={8}>
+                <Text style={[t.caption, { color: c.accent, fontWeight: '700' }]}>
+                  {managing ? '완료' : '편집'}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+
+          {guests.length > 0 && (
+            <View style={styles.tiles}>
               {guests.map((m) => (
-                <Chip
+                <MemberTile
                   key={m.id}
-                  label={managing ? `✎ ${m.name}` : m.name}
+                  name={m.name}
+                  editing={managing}
                   selected={managing ? editing?.id === m.id : selected.includes(m.id)}
                   onPress={() => {
                     if (managing) {
@@ -160,50 +174,74 @@ export function SessionSetup({
                 />
               ))}
             </View>
-          </>
-        )}
+          )}
 
-        {managing && editing && (
-          // key로 멤버 전환 시 입력을 리마운트해 초안·포커스가 이전 멤버 것을 물려받지 않게 한다.
-          <View key={editing.id} style={styles.editBox}>
+          {managing && editing ? (
+            // key로 멤버 전환 시 입력을 리마운트해 초안·포커스가 이전 멤버 것을 물려받지 않게 한다.
+            <View key={editing.id} style={styles.editBox}>
+              <View style={styles.addRow}>
+                <TextInput
+                  value={editing.name}
+                  onChangeText={(name) => setEditing((e) => (e ? { ...e, name } : e))}
+                  onSubmitEditing={() => void submitRename()}
+                  autoFocus
+                  placeholder="새 이름"
+                  placeholderTextColor={c.textSecondary}
+                  style={[
+                    styles.input,
+                    { color: c.text, backgroundColor: c.background, borderColor: c.border },
+                  ]}
+                />
+                <Pressable
+                  onPress={() => void submitRename()}
+                  disabled={pending || !editing.name.trim()}
+                  accessibilityRole="button"
+                  style={[
+                    styles.addButton,
+                    { backgroundColor: c.accent, opacity: pending || !editing.name.trim() ? 0.4 : 1 },
+                  ]}>
+                  <Text style={[styles.addButtonText, { color: c.onAccent }]}>저장</Text>
+                </Pressable>
+              </View>
+              <View style={styles.editActions}>
+                <Pressable
+                  onPress={() => void submitDelete()}
+                  disabled={pending}
+                  accessibilityRole="button"
+                  style={styles.editAction}>
+                  <Text style={[styles.hint, { color: c.danger }]}>이 멤버 삭제하기</Text>
+                </Pressable>
+                <Pressable onPress={() => setEditing(null)} accessibilityRole="button" style={styles.editAction}>
+                  <Text style={[styles.hint, { color: c.textSecondary }]}>취소</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
             <View style={styles.addRow}>
               <TextInput
-                value={editing.name}
-                onChangeText={(name) => setEditing((e) => (e ? { ...e, name } : e))}
-                onSubmitEditing={() => void submitRename()}
-                autoFocus
-                placeholder="새 이름"
+                value={newName}
+                onChangeText={setNewName}
+                onSubmitEditing={() => void submitName()}
+                placeholder="손님 이름"
                 placeholderTextColor={c.textSecondary}
                 style={[
                   styles.input,
-                  { color: c.text, backgroundColor: c.backgroundElement, borderColor: c.border },
+                  { color: c.text, backgroundColor: c.background, borderColor: c.border },
                 ]}
               />
               <Pressable
-                onPress={() => void submitRename()}
-                disabled={pending || !editing.name.trim()}
+                onPress={() => void submitName()}
+                disabled={pending || !newName.trim()}
                 accessibilityRole="button"
                 style={[
                   styles.addButton,
-                  { backgroundColor: c.accent, opacity: pending || !editing.name.trim() ? 0.4 : 1 },
+                  { backgroundColor: c.backgroundSelected, opacity: pending || !newName.trim() ? 0.5 : 1 },
                 ]}>
-                <Text style={[styles.addButtonText, { color: c.onAccent }]}>저장</Text>
+                <Text style={[styles.addButtonText, { color: c.text }]}>＋ 추가</Text>
               </Pressable>
             </View>
-            <View style={styles.editActions}>
-              <Pressable
-                onPress={() => void submitDelete()}
-                disabled={pending}
-                accessibilityRole="button"
-                style={styles.editAction}>
-                <Text style={[styles.hint, { color: c.danger }]}>이 멤버 삭제하기</Text>
-              </Pressable>
-              <Pressable onPress={() => setEditing(null)} accessibilityRole="button" style={styles.editAction}>
-                <Text style={[styles.hint, { color: c.textSecondary }]}>취소</Text>
-              </Pressable>
-            </View>
-          </View>
-        )}
+          )}
+        </View>
 
         {members.length === 0 && (
           <Text style={[styles.hint, { color: c.textSecondary }]}>
@@ -211,50 +249,45 @@ export function SessionSetup({
           </Text>
         )}
 
-        {guests.length > 0 && (
-          <Pressable
-            onPress={() => {
-              setManaging((v) => !v);
-              setEditing(null);
-            }}
-            accessibilityRole="button"
-            style={styles.manageToggle}>
-            <Text style={[styles.hint, { color: c.textSecondary }]}>
-              {managing ? '관리 끝내기' : '손님 이름 바꾸기·삭제'}
-            </Text>
-          </Pressable>
-        )}
-
         {actionError && <Text style={[styles.hint, { color: c.danger }]}>{actionError}</Text>}
-
-        <Text style={[styles.count, { color: c.text }]}>
-          {selected.length > 0 ? `${selected.length}명이서 합니다` : '멤버를 골라주세요'}
-        </Text>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Pressable
-          onPress={() => onConfirm(selected)}
-          disabled={selected.length === 0}
-          accessibilityRole="button"
-          style={[styles.confirm, { backgroundColor: c.accent, opacity: selected.length === 0 ? 0.4 : 1 }]}>
-          <Text style={[styles.confirmText, { color: c.onAccent }]}>
-            {selected.length > 0 ? `${selected.length}명으로 ${confirmLabel}` : confirmLabel}
+      {/* 확정 버튼은 스크롤 밖에 둔다 — 멤버가 많아져도 늘 같은 자리에서 누른다. */}
+      <View style={[styles.footer, { borderTopColor: c.border, backgroundColor: c.background }]}>
+        <View style={styles.footerInner}>
+          <Text style={[t.caption, { color: c.textSecondary }]} numberOfLines={1}>
+            {selectedNames.length > 0 ? selectedNames.join(' · ') : '함께할 사람을 눌러 골라 주세요'}
           </Text>
-        </Pressable>
-        {onSkip && (
-          <Pressable onPress={onSkip} accessibilityRole="button" style={styles.skip}>
-            <Text style={[styles.hint, { color: c.textSecondary }]}>멤버 없이 둘러볼게요</Text>
-          </Pressable>
-        )}
-        {onEndSession && (
-          <Pressable onPress={onEndSession.onPress} accessibilityRole="button" style={styles.skip}>
-            <Text
-              style={[styles.hint, { color: onEndSession.danger ? c.danger : c.textSecondary }]}>
-              {onEndSession.label}
+          <Pressable
+            onPress={() => onConfirm(selected)}
+            disabled={selected.length === 0}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.confirm,
+              { backgroundColor: c.accent, opacity: selected.length === 0 ? 0.35 : pressed ? 0.85 : 1 },
+            ]}>
+            <Text style={[styles.confirmText, { color: c.onAccent }]}>
+              {selected.length > 0 ? `${selected.length}명으로 ${confirmLabel}` : confirmLabel}
             </Text>
           </Pressable>
-        )}
+          {(onSkip || onEndSession) && (
+            <View style={styles.footerLinks}>
+              {onSkip && (
+                <Pressable onPress={onSkip} accessibilityRole="button" style={styles.skip}>
+                  <Text style={[styles.hint, { color: c.textSecondary }]}>멤버 없이 둘러볼게요</Text>
+                </Pressable>
+              )}
+              {onEndSession && (
+                <Pressable onPress={onEndSession.onPress} accessibilityRole="button" style={styles.skip}>
+                  <Text
+                    style={[styles.hint, { color: onEndSession.danger ? c.danger : c.textSecondary }]}>
+                    {onEndSession.label}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -262,38 +295,50 @@ export function SessionSetup({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: Spacing.five, gap: Spacing.three, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  headerRow: { flexDirection: 'row', alignItems: 'flex-start' },
-  h1: { ...Typography.display, flex: 1 },
-  close: { minWidth: TouchTarget.min, minHeight: TouchTarget.min, alignItems: 'center', justifyContent: 'center' },
-  sub: { ...Typography.body },
-  addRow: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+  content: { padding: Spacing.four, gap: Spacing.three, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three, paddingVertical: Spacing.two },
+  headText: { flex: 1, gap: Spacing.one },
+  eyebrow: { ...Typography.caption, fontWeight: '700', letterSpacing: 0.4 },
+  close: {
+    width: TouchTarget.min,
+    height: TouchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+  },
+  card: {
+    gap: Spacing.three,
+    padding: Spacing.four,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  addRow: { flexDirection: 'row', gap: Spacing.two },
   input: {
     flex: 1,
-    minHeight: TouchTarget.primary,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    minWidth: 0,
+    minHeight: TouchTarget.min,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing.three,
     ...Typography.body,
   },
   addButton: {
-    minHeight: TouchTarget.primary,
+    minHeight: TouchTarget.min,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.full,
   },
   addButtonText: { ...Typography.body, fontWeight: '600' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   editBox: { gap: Spacing.one },
   editActions: { flexDirection: 'row', gap: Spacing.four },
   editAction: { minHeight: TouchTarget.min, justifyContent: 'center' },
-  manageToggle: { alignSelf: 'flex-start', minHeight: TouchTarget.min, justifyContent: 'center' },
-  sectionLabel: { ...Typography.label, marginTop: Spacing.two },
   hint: { ...Typography.caption },
-  count: { ...Typography.subtitle, marginTop: Spacing.two },
-  footer: {
-    padding: Spacing.five,
-    paddingTop: 0,
+  footer: { borderTopWidth: StyleSheet.hairlineWidth },
+  footerInner: {
+    padding: Spacing.four,
+    paddingTop: Spacing.three,
     gap: Spacing.two,
     maxWidth: 720,
     width: '100%',
@@ -303,8 +348,9 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
   },
   confirmText: { ...Typography.body, fontWeight: '700' },
+  footerLinks: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.four },
   skip: { alignItems: 'center', minHeight: TouchTarget.min, justifyContent: 'center' },
 });

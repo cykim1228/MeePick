@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
+import { LoginModal } from '@/components/login-modal';
 import { ZzanServices } from '@/components/zzan-services';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { applyProfile } from '@/features/community/hooks';
@@ -22,17 +24,33 @@ export function MemberGate() {
   const [name, setName] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [login, setLogin] = useState(false);
 
   if (authed === null) return null; // 세션 확인 중 — 깜빡임 방지
 
   if (!authed) {
     return (
       <View style={styles.center}>
+        <View style={[styles.bubble, { backgroundColor: `${c.accent}1F` }]}>
+          <Icon name="lock" size={26} color={c.accent} />
+        </View>
         <Text style={[styles.title, { color: c.text }]}>모임 회원만 볼 수 있어요</Text>
         <Text style={[styles.body, { color: c.textSecondary }]}>
-          메뉴의 🔒 를 눌러 로그인하세요. 게임 목록은 로그인 없이도 볼 수 있습니다.
+          피드와 일정은 로그인한 회원에게만 열려요. 게임 추천과 목록은 로그인 없이도 볼 수 있습니다.
         </Text>
+        {/* 프로필 탭까지 찾아가게 하지 않는다 — 막힌 자리에서 바로 문을 연다. */}
+        <Pressable
+          onPress={() => setLogin(true)}
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.button,
+            styles.buttonNarrow,
+            { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 },
+          ]}>
+          <Text style={[styles.buttonText, { color: c.onAccent }]}>로그인 · 가입</Text>
+        </Pressable>
         <ZzanServices />
+        <LoginModal visible={login} onClose={() => setLogin(false)} />
       </View>
     );
   }
@@ -115,8 +133,8 @@ const styles = StyleSheet.create({
   input: {
     alignSelf: 'stretch',
     minHeight: TouchTarget.primary,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: Spacing.three,
     ...Typography.body,
   },
@@ -125,7 +143,15 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
+  },
+  buttonNarrow: { alignSelf: 'center', paddingHorizontal: Spacing.five },
+  bubble: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
   },
   buttonText: { ...Typography.body, fontWeight: '700' },
 });

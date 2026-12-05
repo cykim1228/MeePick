@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   record: {
     gap: Spacing.two,
     padding: Spacing.three,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
   recordTop: { flexDirection: 'row', gap: Spacing.five, flexWrap: 'wrap' },
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: Spacing.two,
     padding: Spacing.three,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
   noteText: { flex: 1 },

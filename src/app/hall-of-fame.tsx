@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
 import { ScreenTitle } from '@/components/screen-title';
+import { Segmented } from '@/components/segmented';
 import { EmptyView, ErrorView, LoadingView } from '@/components/state-views';
 import { Radius, Spacing, Typography } from '@/constants/theme';
 import { useOpenMember } from '@/features/community/navigation';
@@ -88,10 +89,8 @@ export default function HallOfFameScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
         <ScreenTitle title="명예의 전당" subtitle={`지금까지 ${plays.length}판`} />
 
-        <View style={styles.chipRow}>
-          {SEGMENTS.map((s) => (
-            <Chip key={s.key} label={s.label} selected={segment === s.key} onPress={() => setSegment(s.key)} />
-          ))}
+        <View style={styles.segmentRow}>
+          <Segmented accessibilityLabel="보기" options={SEGMENTS} value={segment} onChange={setSegment} />
         </View>
 
         {/* ── 우승 순위 ── */}
@@ -330,6 +329,7 @@ function WinnerLink({
 }
 
 const styles = StyleSheet.create({
+  segmentRow: { flexDirection: 'row' },
   screen: { flex: 1 },
   content: { padding: Spacing.four, gap: Spacing.two, maxWidth: 720, width: '100%', alignSelf: 'center' },
   h1: { ...Typography.display },
@@ -341,8 +341,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   rowTop: { paddingVertical: Spacing.four },
   medal: { fontSize: 28, width: 40, textAlign: 'center' },
@@ -358,8 +358,8 @@ const styles = StyleSheet.create({
   monthDetail: {
     gap: Spacing.one,
     padding: Spacing.three,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: Spacing.two,
   },
   barTrack: { flex: 1, height: 14, borderRadius: Radius.full, overflow: 'hidden' },

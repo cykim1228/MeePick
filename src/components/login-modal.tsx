@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md,
+    borderRadius: Radius.full,
   },
   buttonText: { ...Typography.body, fontWeight: '700' },
   switch: { minHeight: TouchTarget.min, alignItems: 'center', justifyContent: 'center' },

@@ -305,8 +305,8 @@ const styles = StyleSheet.create({
   card: {
     gap: Spacing.one,
     padding: Spacing.three,
-    borderRadius: Radius.md,
-    borderWidth: 1,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: Spacing.two,
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
