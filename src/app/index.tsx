@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
@@ -70,6 +70,10 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: 'easiest', label: '쉬운 순' },
 ];
 
+/** 공유하는 후보 수 — 단톡방에서 한눈에 읽히는 길이 */
+const CANDIDATE_COUNT = 5;
+const COPIED_FEEDBACK_MS = 1800;
+
 export default function RecommendScreen() {
   const c = useTheme();
   const insets = useSafeAreaInsets();
@@ -92,9 +96,18 @@ export default function RecommendScreen() {
   );
   // 취향을 타는 축(장르·테마·메커니즘)은 기본 접힘 — 펼쳐두면 필터 영역이 목록을 밀어낸다.
   const [moreOpen, setMoreOpen] = useState(false);
-  const wide = useBreakpoint() !== 'compact';
+  const bp = useBreakpoint();
+  const wide = bp !== 'compact';
+  // 조건으로 줄이고도 못 정할 때 쓰는 보조 필터 — 추천 점수와는 무관하게 목록에서만 덜어낸다.
+  const [neverOnly, setNeverOnly] = useState(false);
+  const [skipToday, setSkipToday] = useState(false);
+  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [copied, setCopied] = useState(false);
 
-  const { columns, onLayout } = useGridColumns(240);
+  const grid = useGridColumns(240);
+  const onLayout = grid.onLayout;
+  // 목록 보기는 넓은 화면에서 두 줄로 나눈다(게임 목록 화면과 같다).
+  const columns = view === 'grid' ? grid.columns : bp === 'expanded' ? 2 : 1;
 
   /**
    * 오늘 온 사람들 중 계정이 있는 사람. 이 사람들이 하트를 누른 게임이 추천 위로 올라온다.
@@ -104,7 +117,26 @@ export default function RecommendScreen() {
     () => session.sessionMembers.map((m) => m.profileId).filter((id): id is string => Boolean(id)),
     [session.sessionMembers]
   );
-  const { all, games, loading, error, reload } = useGames(filter, audience);
+  const { all, games: ranked, loading, error, reload } = useGames(filter, audience);
+  const { plays: allPlays } = usePlayHistory();
+  /** 오늘 이미 한 게임(진행 중인 판 포함) */
+  const todayGameIds = useMemo(() => {
+    const today = localToday();
+    const ids = new Set(
+      allPlays.filter((p) => p.endedAt && localDateOf(p.endedAt) === today).map((p) => p.gameId)
+    );
+    if (session.activePlay) ids.add(session.activePlay.gameId);
+    return ids;
+  }, [allPlays, session.activePlay]);
+  const games = useMemo(
+    () =>
+      ranked.filter(
+        (g) =>
+          !(neverOnly && (g.playCount > 0 || g.lastPlayedAt)) &&
+          !(skipToday && todayGameIds.has(g.id))
+      ),
+    [ranked, neverOnly, skipToday, todayGameIds]
+  );
   // 마지막 줄을 빈 칸으로 메워, 남은 카드가 줄 전체로 늘어나지 않게 한다.
   const cells = useGridRows(games, columns);
   const selected = useMemo(() => games.find((g) => g.id === selectedId) ?? null, [games, selectedId]);
@@ -122,7 +154,6 @@ export default function RecommendScreen() {
   const playElapsed = useElapsedMinutes(session.activePlay?.startedAt);
 
   // 오늘의 요약 — 판이 끝나면(usePlayHistory가 activePlay 변화에 반응) 자동 갱신된다.
-  const { plays: allPlays } = usePlayHistory();
   const todaySummary = useMemo(() => {
     const today = localToday();
     const todayPlays = allPlays.filter((p) => p.endedAt && localDateOf(p.endedAt) === today);
@@ -192,9 +223,32 @@ export default function RecommendScreen() {
     filter.categories.length > 0 ||
     filter.themes.length > 0 ||
     filter.mechanics.length > 0 ||
-    filter.query.trim() !== '';
-  const resetFilters = () =>
+    filter.query.trim() !== '' ||
+    neverOnly ||
+    skipToday;
+  const resetFilters = () => {
+    setNeverOnly(false);
+    setSkipToday(false);
     setFilter({ ...EMPTY_FILTER, playerCount: filter.playerCount, sort: filter.sort });
+  };
+
+  /** 지금 순서의 위쪽 후보를 글로 옮긴다 — 단톡방에 붙여 "이 중에 뭐 할래?"를 묻는 용도. */
+  const shareCandidates = async () => {
+    const top = games.slice(0, CANDIDATE_COUNT);
+    const head = filter.playerCount !== null ? `오늘 후보 (${filter.playerCount}명 기준)` : '오늘 후보';
+    const message = [head, ...top.map((g, i) => `${i + 1}. ${g.titleKo}`)].join('\n');
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(message);
+        setCopied(true);
+        setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
+      } else {
+        await Share.share({ message });
+      }
+    } catch {
+      // 공유 창을 닫았거나 복사 권한이 없는 경우 — 알릴 것이 없다.
+    }
+  };
 
   // 실제 세션 종료 — 리캡 팝업을 닫을 때(또는 오늘 판이 없으면 즉시) 호출된다.
   const finalizeSession = () => {
@@ -527,8 +581,29 @@ export default function RecommendScreen() {
         </Text>
         <View style={styles.countActions}>
           {hasExtraFilters && <Chip size="sm" label="조건 초기화" onPress={resetFilters} />}
-          {/* 조건은 맞는데 못 정할 때 — 현재 필터(인원 하드 필터 포함)를 통과한 게임 중 무작위 */}
-          {filter.playerCount !== null && games.length > 0 && (
+          <Chip
+            size="sm"
+            label="안 해본 것만"
+            selected={neverOnly}
+            onPress={() => setNeverOnly((v) => !v)}
+          />
+          {(todayGameIds.size > 0 || skipToday) && (
+            <Chip
+              size="sm"
+              label="오늘 한 건 빼기"
+              selected={skipToday}
+              onPress={() => setSkipToday((v) => !v)}
+            />
+          )}
+          {games.length > 0 && (
+            <Chip
+              size="sm"
+              label={copied ? '복사했어요' : `후보 ${Math.min(games.length, CANDIDATE_COUNT)}개 공유`}
+              onPress={() => void shareCandidates()}
+            />
+          )}
+          {/* 조건은 맞는데 못 정할 때 — 지금 보이는 게임 중 무작위 */}
+          {games.length > 0 && (
             <Chip
               size="sm"
               selected
@@ -540,13 +615,28 @@ export default function RecommendScreen() {
             />
           )}
         </View>
-        <View style={wide ? undefined : styles.sortFull}>
-          <Segmented
-            accessibilityLabel="정렬"
-            options={SORTS}
-            value={filter.sort}
-            onChange={(sort) => patch({ sort })}
-          />
+        <View style={[styles.sortRow, !wide && styles.sortFull]}>
+          <View style={styles.sortGrow}>
+            <Segmented
+              accessibilityLabel="정렬"
+              options={SORTS}
+              value={filter.sort}
+              onChange={(sort) => patch({ sort })}
+            />
+          </View>
+          <View style={[styles.viewToggle, { backgroundColor: c.backgroundSelected }]}>
+            {(['grid', 'list'] as const).map((v) => (
+              <Pressable
+                key={v}
+                onPress={() => setView(v)}
+                accessibilityRole="button"
+                accessibilityLabel={v === 'grid' ? '격자로 보기' : '목록으로 보기'}
+                accessibilityState={{ selected: view === v }}
+                style={[styles.viewButton, view === v && { backgroundColor: c.backgroundElement }]}>
+                <Icon name={v} size={18} color={view === v ? c.text : c.textSecondary} />
+              </Pressable>
+            ))}
+          </View>
         </View>
       </View>
     </View>
@@ -563,7 +653,7 @@ export default function RecommendScreen() {
   const list = (
     <FlatList
       // numColumns가 바뀌면 key도 바꿔야 RN이 리스트를 재생성한다.
-      key={`grid-${columns}`}
+      key={`${view}-${columns}`}
       numColumns={columns}
       data={cells}
       keyExtractor={gridKey}
@@ -581,6 +671,7 @@ export default function RecommendScreen() {
               likeCount={likes.count(item.id)}
               onPress={() => setSelectedId(item.id)}
               onToggleLike={me.isMember ? () => void likes.toggle(item.id) : undefined}
+              layout={view === 'list' ? 'row' : 'grid'}
             />
           )}
         </View>
@@ -804,6 +895,16 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   sortFull: { width: '100%' },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  sortGrow: { flexShrink: 1, minWidth: 0 },
+  viewToggle: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: Radius.full },
+  viewButton: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+  },
   recapBackdrop: {
     flex: 1,
     alignItems: 'center',

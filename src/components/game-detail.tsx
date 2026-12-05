@@ -366,6 +366,22 @@ export function GameDetail({
           </Pressable>
         )}
 
+        {/* 바깥 정보 — 룰·후기는 전문 사이트가 더 자세하다. 이름으로 검색한 결과를 연다. */}
+        <View style={styles.linkRow}>
+          <Pressable
+            onPress={() => void openBrowserAsync(bggSearchUrl(game))}
+            accessibilityRole="link"
+            style={[styles.linkButton, { borderColor: c.border }]}>
+            <Text style={[styles.caption, { color: c.text, fontWeight: '600' }]}>BGG에서 찾기 ↗</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void openBrowserAsync(ruleVideoSearchUrl(game))}
+            accessibilityRole="link"
+            style={[styles.linkButton, { borderColor: c.border }]}>
+            <Text style={[styles.caption, { color: c.text, fontWeight: '600' }]}>룰 영상 검색 ↗</Text>
+          </Pressable>
+        </View>
+
         {recentPlays.length > 0 && (
           <View style={styles.recentBlock}>
             <View style={styles.recentHeader}>
@@ -534,6 +550,16 @@ export function GameDetail({
   );
 }
 
+/** BGG는 영문 제목으로 찾아야 잘 나온다. 없으면 한글 제목으로 찾는다. */
+function bggSearchUrl(game: Game) {
+  const q = encodeURIComponent(game.titleEn ?? game.titleKo);
+  return `https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${q}`;
+}
+
+function ruleVideoSearchUrl(game: Game) {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${game.titleKo} 보드게임 룰`)}`;
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   const c = useTheme();
   return (
@@ -620,6 +646,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: Radius.full,
     borderWidth: 1.5,
+  },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  linkButton: {
+    minHeight: TouchTarget.min,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.full,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   recentBlock: { gap: Spacing.two, marginTop: Spacing.two },
   recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
