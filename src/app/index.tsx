@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
     minWidth: 300,
     maxWidth: 480,
   },
-  recapTitle: { fontSize: 52, lineHeight: 68, fontFamily: 'Jua_400Regular' },
+  recapTitle: { fontSize: 52, lineHeight: 68, fontWeight: '800', letterSpacing: -1 },
   recapLine: { ...Typography.subtitle, textAlign: 'center' },
   recapActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
   groupLabel: { ...Typography.label, marginTop: Spacing.three },

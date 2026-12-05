@@ -10,8 +10,9 @@ import { Platform } from 'react-native';
 // 색은 의미 기반 이름을 쓴다. 화면에서 원시 색상값을 직접 참조하면 의미가 바뀔 때 전수 수정이 필요하다.
 //
 // 바탕·표면·글자·테두리는 짠허브와 같은 값을 쓴다 (Astryx neutral 테마: https://github.com/meta/astryx).
-// 강조색과 배지는 보드게임 테이블의 웜 톤을 남겼다 — 테라코타(미플), 펠트 그린.
-// 강조까지 흑백으로 바꾸면 도구처럼 보이고, 이 앱은 놀 거리를 고르는 앱이다.
+// 강조색은 미픽의 색인 바이올렛이다. 짠짠 서비스는 저마다 한 가지 색을 쓴다 —
+// 모여락 코랄, 짠내항공 파랑, 짠딜 초록, 미픽 바이올렛. 강조까지 흑백으로 바꾸면 도구처럼 보이고,
+// 이 앱은 놀 거리를 고르는 앱이다.
 export const Colors = {
   light: {
     text: '#000000',
@@ -23,9 +24,9 @@ export const Colors = {
     backgroundSelected: '#EBE8E1',
     textSecondary: '#474747',
     border: '#DEDBD4',
-    /** 주요 액션 — 테라코타 */
-    accent: '#C24E2B',
-    onAccent: '#FFF6EE',
+    /** 주요 액션 — 바이올렛 */
+    accent: '#6D4AE8',
+    onAccent: '#FFFFFF',
     /** 베스트 인원 표시 — 펠트 그린 */
     badgeBest: '#207D53',
     /** 추천 인원 표시 — 베스트(그린)와 한눈에 구분되는 블루 */
@@ -48,8 +49,8 @@ export const Colors = {
     backgroundSelected: '#303030',
     textSecondary: '#B9B9B9',
     border: '#3A3A3A',
-    accent: '#E58A63',
-    onAccent: '#33150A',
+    accent: '#A692FF',
+    onAccent: '#1A1240',
     badgeBest: '#63C695',
     badgeRecommended: '#7FB5DC',
     badgeNew: '#DFA45C',
@@ -69,14 +70,13 @@ export const Radius = { sm: 8, md: 12, lg: 20, full: 999 } as const;
  * 폰 앱 기준(body 15~16)보다 한 단계 크게 잡고, 본문을 17 아래로 내리지 않는다.
  */
 /**
- * 제목 계열은 Jua(둥글고 도톰한 한글 디스플레이 폰트) — 보드게임 박스 타이포 감성.
- * 본문·캡션은 시스템 폰트를 유지한다. 장문 가독성은 시스템 폰트가 낫다.
- * Jua는 400 단일 굵기라 제목에 fontWeight를 얹지 않는다(가짜 볼드 방지).
+ * 제목은 본문과 같은 글꼴을 굵게, 자간을 좁혀 쓴다. 웹에서는 Pretendard(+html.tsx), 네이티브에서는 시스템 글꼴이다.
+ * 글꼴을 하나로 줄인 이유: 제목만 다른 글꼴이면 화면이 장식처럼 보이고, 숫자·영문이 섞인 게임 이름이 고르게 읽히지 않는다.
  */
 export const Typography = {
-  display: { fontSize: 32, lineHeight: 42, fontWeight: '400', fontFamily: 'Jua_400Regular' },
-  title: { fontSize: 24, lineHeight: 34, fontWeight: '400', fontFamily: 'Jua_400Regular' },
-  subtitle: { fontSize: 19, lineHeight: 28, fontWeight: '400', fontFamily: 'Jua_400Regular' },
+  display: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.8 },
+  title: { fontSize: 24, lineHeight: 34, fontWeight: '700', letterSpacing: -0.5 },
+  subtitle: { fontSize: 19, lineHeight: 28, fontWeight: '700', letterSpacing: -0.3 },
   body: { fontSize: 17, lineHeight: 24, fontWeight: '400' },
   caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   /** 필터 그룹명 같은 섹션 라벨. 본문과 구분되도록 작고 단단하게. */
@@ -91,9 +91,9 @@ export const Typography = {
  * 화면 코드는 `useType()`으로 받아 쓰고, 여기 숫자를 직접 참조하지 않는다.
  */
 export const TypographyCompact = {
-  display: { fontSize: 22, lineHeight: 30, fontWeight: '400', fontFamily: 'Jua_400Regular' },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: '400', fontFamily: 'Jua_400Regular' },
-  subtitle: { fontSize: 16, lineHeight: 23, fontWeight: '400', fontFamily: 'Jua_400Regular' },
+  display: { fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.6 },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3 },
+  subtitle: { fontSize: 16, lineHeight: 23, fontWeight: '700', letterSpacing: -0.2 },
   body: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   caption: { fontSize: 12, lineHeight: 17, fontWeight: '400' },
   label: { fontSize: 11, lineHeight: 15, fontWeight: '700', letterSpacing: 0.4 },
@@ -117,9 +117,9 @@ export const TouchTargetCompact = { min: 44, primary: 48 } as const;
 export const Shadow = {
   card: {
     shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
 } as const;

@@ -84,9 +84,8 @@ const styles = StyleSheet.create({
 
 /** 화면 상단 등에서 쓰는 설명 배지. 누를 수 없다. */
 export function Badge({ label, color }: { label: string; color: string }) {
-  const c = useTheme();
   return (
-    <View style={[badgeStyles.badge, { borderColor: color, backgroundColor: c.background }]}>
+    <View style={[badgeStyles.badge, { backgroundColor: `${color}1F` }]}>
       <Text style={[badgeStyles.text, { color }]}>{label}</Text>
     </View>
   );
@@ -96,8 +95,7 @@ const badgeStyles = StyleSheet.create({
   badge: {
     paddingHorizontal: Spacing.two,
     paddingVertical: 2,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
+    borderRadius: Radius.full,
   },
-  text: { ...Typography.caption },
+  text: { ...Typography.caption, fontWeight: '600' },
 });

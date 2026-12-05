@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     maxWidth: 480,
   },
   caption: { ...Typography.caption, textAlign: 'center' },
-  time: { fontSize: 64, lineHeight: 80, fontFamily: 'Jua_400Regular', fontVariant: ['tabular-nums'] },
+  time: { fontSize: 64, lineHeight: 80, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
   mainButton: {
     minHeight: TouchTarget.primary,

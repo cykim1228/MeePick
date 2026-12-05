@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 2,
   },
-  sideCount: { fontSize: 44, lineHeight: 56, fontFamily: 'Jua_400Regular' },
+  sideCount: { fontSize: 44, lineHeight: 56, fontWeight: '800', letterSpacing: -1 },
   infoCard: {
     gap: Spacing.two,
     padding: Spacing.three,

@@ -58,6 +58,13 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="MeePick" />
 
+        {/* 글꼴 — 화면 전체가 Pretendard 하나를 쓴다. 짠허브의 다른 서비스와 같다. */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+
         <ScrollViewStyleReset />
         {/* 1) 배경을 팔레트와 맞춘다 — 흰 body가 비치는 것 방지.
             2) 문서 스크롤을 잠근다 — 스크롤은 목록(FlatList) 안에서만 일어나야 한다.
@@ -69,6 +76,11 @@ export default function Root({ children }: PropsWithChildren) {
               html, body, #root { background-color: #F5F2EC; }
               @media (prefers-color-scheme: dark) {
                 html, body, #root { background-color: #1B1B1B; }
+              }
+              /* react-native-web은 글자마다 시스템 글꼴 클래스를 붙인다. 글꼴을 따로 지정하지 않은 글자만 Pretendard로 바꾼다. */
+              html body [class*="css-text-"]:not([class*="r-fontFamily-"]),
+              html body input, html body textarea {
+                font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
               }
               html { height: 100%; }
               body {

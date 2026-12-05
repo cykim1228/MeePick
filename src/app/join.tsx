@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.six,
   },
-  title: { fontFamily: 'Jua_400Regular' },
+  title: { fontWeight: '800' },
   line: { textAlign: 'center' },
   button: {
     minHeight: TouchTarget.primary,

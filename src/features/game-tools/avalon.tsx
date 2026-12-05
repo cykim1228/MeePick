@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 2,
   },
-  sideCount: { fontSize: 44, lineHeight: 56, fontFamily: 'Jua_400Regular' },
+  sideCount: { fontSize: 44, lineHeight: 56, fontWeight: '800', letterSpacing: -1 },
   roleCard: {
     gap: Spacing.two,
     padding: Spacing.three,
@@ -227,6 +227,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 2,
   },
-  questSize: { fontSize: 30, lineHeight: 38, fontFamily: 'Jua_400Regular' },
+  questSize: { fontSize: 30, lineHeight: 38, fontWeight: '800', letterSpacing: -1 },
   twoFail: { ...Typography.caption, fontWeight: '700' },
 });

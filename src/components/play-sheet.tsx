@@ -664,5 +664,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     minWidth: 280,
   },
-  drawName: { fontSize: 52, lineHeight: 68, fontWeight: '400', fontFamily: 'Jua_400Regular' },
+  drawName: { fontSize: 52, lineHeight: 68, fontWeight: '800', letterSpacing: -1 },
 });

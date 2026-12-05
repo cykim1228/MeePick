@@ -6,7 +6,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F5F2EC",
-  "theme_color": "#C24E2B",
+  "theme_color": "#6D4AE8",
   "icons": [
     {
       "src": "icon-192.png",

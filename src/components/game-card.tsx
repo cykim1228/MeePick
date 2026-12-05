@@ -151,7 +151,7 @@ export function GameCard({
 
 function Tag({ label, color }: { label: string; color: string }) {
   return (
-    <View style={[styles.tag, { borderColor: color }]}>
+    <View style={[styles.tag, { backgroundColor: `${color}1F` }]}>
       <Text style={[styles.tagText, { color }]} numberOfLines={1}>
         {label}
       </Text>
@@ -205,11 +205,11 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     marginTop: Spacing.one,
   },
+  // 테두리 대신 그 색을 옅게 깐다 — 태그가 여럿 붙어도 선이 겹쳐 지저분해지지 않는다.
   tag: {
     paddingHorizontal: Spacing.two,
-    paddingVertical: 1,
-    borderRadius: Radius.sm,
-    borderWidth: 1,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
   },
-  tagText: { ...Typography.caption },
+  tagText: { ...Typography.caption, fontWeight: '600' },
 });
