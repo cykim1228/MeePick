@@ -152,7 +152,7 @@ export default function ProfileScreen() {
           <Icon name="user" size={44} color={c.textSecondary} />
           <Text style={[t.title, { color: c.text, textAlign: 'center' }]}>로그인이 필요해요</Text>
           <Text style={[t.body, { color: c.textSecondary, textAlign: 'center' }]}>
-            게임 목록은 로그인 없이 볼 수 있어요. 피드·일정과 기록은 회원만 가능합니다.
+            게임 추천·목록·기록·전당은 로그인 없이 볼 수 있어요. 피드·일정과 기록 남기기는 회원만 가능합니다.
           </Text>
           <Pressable
             onPress={() => setLogin(true)}
@@ -160,6 +160,25 @@ export default function ProfileScreen() {
             style={[styles.button, { backgroundColor: c.accent }]}>
             <Text style={[t.body, { color: c.onAccent, fontWeight: '700' }]}>로그인 · 가입</Text>
           </Pressable>
+          {/* 폰의 하단 바에는 다섯 칸뿐이라, 목록·위시·전당으로 가는 길이 여기밖에 없다.
+              로그인 안 한 사람에게도 열려 있는 화면이니 로그인 전에도 보여야 한다. */}
+          <View style={[styles.menuList, styles.guestMenu, { borderColor: c.border }]}>
+            {MENU.map((m) => (
+              <Pressable
+                key={m.href}
+                onPress={() => router.push(m.href as '/')}
+                accessibilityRole="button"
+                style={({ pressed }) => [
+                  styles.menuRow,
+                  { borderBottomColor: c.border, opacity: pressed ? 0.6 : 1 },
+                ]}>
+                <Icon name={m.icon} size={20} color={c.textSecondary} />
+                <Text style={[t.body, { color: c.text, flex: 1 }]}>{m.label}</Text>
+                <Icon name="chevronRight" size={18} color={c.textSecondary} />
+              </Pressable>
+            ))}
+          </View>
+          <ZzanServices />
         </View>
         <LoginModal visible={login} onClose={() => setLogin(false)} />
       </View>
@@ -450,6 +469,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.three,
   },
+  guestMenu: { alignSelf: 'stretch' },
   button: {
     minHeight: TouchTarget.primary,
     alignItems: 'center',

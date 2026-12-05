@@ -148,7 +148,7 @@ export function SessionSetup({
                   setEditing(null);
                 }}
                 accessibilityRole="button"
-                hitSlop={8}>
+                hitSlop={14}>
                 <Text style={[t.caption, { color: c.accent, fontWeight: '700' }]}>
                   {managing ? '완료' : '편집'}
                 </Text>
@@ -264,9 +264,13 @@ export function SessionSetup({
             accessibilityRole="button"
             style={({ pressed }) => [
               styles.confirm,
-              { backgroundColor: c.accent, opacity: selected.length === 0 ? 0.35 : pressed ? 0.85 : 1 },
+              // 못 누를 때는 흐린 보라 위 흰 글씨 대신 회색 판 — 글자가 읽혀야 왜 안 눌리는지 안다.
+              selected.length === 0
+                ? { backgroundColor: c.backgroundSelected }
+                : { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 },
             ]}>
-            <Text style={[styles.confirmText, { color: c.onAccent }]}>
+            <Text
+              style={[styles.confirmText, { color: selected.length === 0 ? c.textSecondary : c.onAccent }]}>
               {selected.length > 0 ? `${selected.length}명으로 ${confirmLabel}` : confirmLabel}
             </Text>
           </Pressable>

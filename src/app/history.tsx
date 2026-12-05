@@ -15,6 +15,7 @@ import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { useOpenMember } from '@/features/community/navigation';
 import { usePlayHistory, useSession } from '@/features/plays/hooks';
 import type { PlayWithGame } from '@/features/plays/queries';
+import { useAuthed } from '@/hooks/use-auth';
 import { useConfirmOnce } from '@/hooks/use-confirm-once';
 import { useTheme } from '@/hooks/use-theme';
 import { localDateOf, localToday } from '@/lib/dates';
@@ -27,6 +28,7 @@ export default function HistoryScreen() {
   const { plays, loading, error, reload, remove, applyUpdate, pending } = usePlayHistory();
   // 삭제 확인은 다른 곳을 건드리면 원래대로 돌아간다 — 확인 상태가 남아 있으면
   // 나중에 무심코 누른 한 번에 지워진다.
+  const authed = useAuthed();
   const confirm = useConfirmOnce<string>();
   const [editing, setEditing] = useState<PlayWithGame | null>(null);
   const [query, setQuery] = useState('');
@@ -206,27 +208,32 @@ export default function HistoryScreen() {
                     </Text>
                   </View>
 
-                  <Pressable
-                    onPress={() => setEditing(item)}
-                    accessibilityRole="button"
-                    accessibilityLabel="기록 편집"
-                    style={styles.delete}>
-                    <Text style={[styles.caption, { color: c.accent }]}>편집</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => confirm.press(item.id, () => void remove(item.id))}
-                    disabled={pending}
-                    accessibilityRole="button"
-                    accessibilityLabel="기록 삭제"
-                    style={styles.delete}>
-                    <Text
-                      style={[
-                        styles.caption,
-                        { color: confirm.pendingId === item.id ? c.danger : c.textSecondary },
-                      ]}>
-                      {confirm.pendingId === item.id ? '정말 삭제?' : '✕'}
-                    </Text>
-                  </Pressable>
+                  {/* 고치고 지우는 건 로그인한 사람만 — 못 누를 버튼을 보여 주면 눌러 보고 실패한다. */}
+                  {authed && (
+                    <>
+                      <Pressable
+                        onPress={() => setEditing(item)}
+                        accessibilityRole="button"
+                        accessibilityLabel="기록 편집"
+                        style={styles.delete}>
+                        <Text style={[styles.caption, { color: c.accent }]}>편집</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => confirm.press(item.id, () => void remove(item.id))}
+                        disabled={pending}
+                        accessibilityRole="button"
+                        accessibilityLabel="기록 삭제"
+                        style={styles.delete}>
+                        <Text
+                          style={[
+                            styles.caption,
+                            { color: confirm.pendingId === item.id ? c.danger : c.textSecondary },
+                          ]}>
+                          {confirm.pendingId === item.id ? '정말 삭제?' : '✕'}
+                        </Text>
+                      </Pressable>
+                    </>
+                  )}
                 </View>
 
                 {/* 라운드는 한 줄에 하나씩 — 이어붙이면 판이 길수록 읽을 수 없다 */}

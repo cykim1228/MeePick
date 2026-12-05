@@ -66,6 +66,8 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: 'mostLiked', label: '하트순' },
   { key: 'mostPlayed', label: '많이 한 순' },
   { key: 'longestUnplayed', label: '오랜만인 순' },
+  { key: 'shortest', label: '짧은 순' },
+  { key: 'easiest', label: '쉬운 순' },
 ];
 
 export default function RecommendScreen() {

@@ -1,4 +1,5 @@
 import { usePathname } from 'expo-router';
+import Head from 'expo-router/head';
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { useEffect } from 'react';
 import { Linking, Pressable, View, StyleSheet, Text } from 'react-native';
@@ -65,6 +66,26 @@ const TABS: TabDef[] = [
   { name: 'notifications', href: '/notifications', label: '알림', icon: 'bell', onPhone: false, offBar: true },
 ];
 
+/**
+ * 탭 제목. 비워 두면 브라우저 탭과 검색 결과에 주소가 그대로 뜬다.
+ * 경로는 `/explore`처럼 앞 한 칸만 본다 — `/member?id=…` 같은 화면도 같은 이름을 쓴다.
+ */
+const PAGE_TITLES: Record<string, string> = {
+  '': '오늘 뭐 할까',
+  explore: '게임 목록',
+  wishlist: '위시리스트',
+  history: '플레이 기록',
+  'hall-of-fame': '명예의 전당',
+  feed: '모임 피드',
+  meetups: '모임 일정',
+  meetup: '모임',
+  profile: '프로필',
+  member: '회원',
+  post: '글',
+  notifications: '알림',
+  join: '초대',
+};
+
 export default function AppTabs() {
   const atBottom = useBreakpoint() !== 'expanded';
   const { isMember } = useMyProfile();
@@ -103,8 +124,13 @@ export default function AppTabs() {
 
   // TabList와 TabSlot의 **순서**가 바의 위치를 정한다. 순서만 바꾸면 같은 트리거를 재사용할 수 있다.
   // 뒤로는 '왔던 탭'으로 간다. 기본값(firstRoute)이면 일정에서 회원 프로필을 열고 뒤로를 눌러도 피드로 떨어진다.
+  const pageTitle = PAGE_TITLES[pathname.split('/')[1] ?? ''];
+
   return (
     <Tabs style={styles.tabs} options={{ backBehavior: 'history' }}>
+      <Head>
+        <title>{pageTitle ? `${pageTitle} — 미픽` : '미픽'}</title>
+      </Head>
       {atBottom ? (
         <>
           <TabSlot style={styles.slot} />
@@ -263,10 +289,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  brand: { ...Typography.subtitle, letterSpacing: 0.3 },
+  // 탭이 많아 폭이 모자라면 이름이 아니라 옆의 허브 링크가 줄어든다.
+  brand: { ...Typography.subtitle, letterSpacing: 0.3, flexShrink: 0 },
   // 로고 바로 오른쪽에 붙고, 남는 폭은 이 뒤로 밀어 탭을 오른쪽 끝에 둔다.
   hubLink: {
     marginRight: 'auto',
+    flexShrink: 1,
+    minWidth: 0,
     justifyContent: 'center',
     height: 32,
     paddingHorizontal: Spacing.three,
