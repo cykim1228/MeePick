@@ -1,4 +1,7 @@
+import { useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
+
+const noopSubscribe = () => () => {};
 
 /**
  * React Native에는 CSS 미디어 쿼리가 없어 반응형을 런타임 값 분기로 구현한다.
@@ -11,6 +14,9 @@ export type Breakpoint = 'compact' | 'medium' | 'expanded';
 
 export function useBreakpoint(): Breakpoint {
   const { width } = useWindowDimensions();
+  // 웹 정적 HTML과 첫 렌더의 헤더·탭·본문 구성을 일치시킨 뒤 실제 화면 폭을 적용한다.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!hydrated) return 'compact';
   if (width >= 1024) return 'expanded'; // 태블릿 가로 — 기본 설계 기준
   // 600은 '폰의 끝'이다. 768은 아이패드 세로 폭이라 태블릿의 시작이지 폰의 경계가 아니고,
   // 그 값을 쓰면 430~768 구간(폴더블·소형 태블릿)이 통째로 폰 취급을 받아 글자가 과하게 작아진다.

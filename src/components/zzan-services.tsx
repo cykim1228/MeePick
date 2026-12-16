@@ -55,8 +55,7 @@ export function ZzanServices() {
             <Text style={[t.caption, { color: c.textSecondary }]}>{service.description}</Text>
           </Pressable>
         ))}
-        {/* 상단 바가 없는 폰·태블릿에서는 여기가 테마를 바꾸는 자리다. */}
-        <ThemeToggle />
+        {Platform.OS !== 'web' && <ThemeToggle />}
       </View>
     </View>
   );

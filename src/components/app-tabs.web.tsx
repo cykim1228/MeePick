@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import Head from 'expo-router/head';
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { useEffect } from 'react';
-import { Pressable, View, StyleSheet, Text } from 'react-native';
+import { Image, Pressable, View, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -148,6 +148,7 @@ export default function AppTabs() {
       </Head>
       {atBottom ? (
         <>
+          <MobileHeader />
           <TabSlot style={styles.slot} />
           <TabList asChild>
             <BottomBar>{triggers}</BottomBar>
@@ -231,6 +232,29 @@ export function TabButton({
   );
 }
 
+function MobileHeader() {
+  const c = useTheme();
+  return (
+    <View style={[styles.mobileHeader, { backgroundColor: c.background, borderBottomColor: c.border }]}>
+      <Image source={require('../../assets/images/favicon.png')} style={styles.mobileLogo} />
+      <Text style={[styles.mobileName, { color: c.text }]}>미픽</Text>
+      <ThemeToggle />
+      <Pressable
+        onPress={() => openZzanService()}
+        accessibilityRole="link"
+        style={({ pressed }) => [
+          styles.hubLink,
+          { height: 36, backgroundColor: c.backgroundElement, borderColor: c.border },
+          pressed && styles.pressed,
+        ]}>
+        <Text style={[styles.hubLinkLabel, { color: c.text }]} numberOfLines={1}>
+          짠짠의 다른 서비스 →
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export function TopBar(props: TabListProps) {
   const c = useTheme();
   return (
@@ -278,6 +302,16 @@ export function BottomBar(props: TabListProps) {
 const styles = StyleSheet.create({
   tabs: { flex: 1 },
   slot: { flex: 1 },
+  mobileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  mobileLogo: { width: 32, height: 32, flexShrink: 0 },
+  mobileName: { fontSize: 16, fontWeight: '700', marginRight: 'auto' },
 
   bar: {
     flexDirection: 'row',
