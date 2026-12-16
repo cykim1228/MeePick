@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChipRow } from '@/components/chip-row';
 import { PlayEditor } from '@/components/play-editor';
 import { roundLabel } from '@/components/play-sheet';
+import { RecordsSwitch } from '@/components/records-switch';
 import { ScreenTitle } from '@/components/screen-title';
 import { SearchBar } from '@/components/search-bar';
 import { storageImageUrl } from '@/features/games/images';
@@ -129,6 +130,7 @@ export default function HistoryScreen() {
                     : undefined
               }
             />
+            <RecordsSwitch current="history" />
             {plays.length > 0 && (
               <View style={styles.filters}>
                 <SearchBar

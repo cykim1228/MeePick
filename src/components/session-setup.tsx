@@ -27,7 +27,7 @@ type Props = {
 };
 
 /**
- * 오늘의 멤버 선택. 게임 목록 앞의 게이트로도, 세션 중간의 '변경' 모달로도 쓰인다.
+ * 오늘 함께하는 사람 고르기. 게임 화면의 '함께하는 사람' 버튼과, 게임 상세에서 판을 시작할 때 뜬다.
  * 여기서 확정된 인원수가 추천 화면의 인원 필터 기본값이 된다.
  */
 export function SessionSetup({
@@ -99,9 +99,9 @@ export function SessionSetup({
         <View style={styles.headerRow}>
           <View style={styles.headText}>
             <Text style={[styles.eyebrow, { color: c.accent }]}>오늘의 모임</Text>
-            <Text style={[t.display, { color: c.text }]}>오늘 누구랑 하나요?</Text>
+            <Text style={[t.display, { color: c.text }]}>누구랑 함께하나요?</Text>
             <Text style={[t.body, { color: c.textSecondary }]}>
-              멤버를 고르면 그 인원수에 맞는 게임을 추천해 드려요.
+              고른 사람들로 판을 기록하고, 인원수와 각자의 하트에 맞춰 게임 순서를 바꿔 드려요.
             </Text>
           </View>
           {onClose && (

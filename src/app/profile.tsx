@@ -35,8 +35,7 @@ import { signOut } from '@/lib/auth';
 import { appOrigin, copyText } from '@/lib/clipboard';
 
 /**
- * 폰 하단 바에서 빠진 메뉴들이 여기로 들어온다.
- * 전부 나열하는 이유: 하단 바에 있는 것도 여기서 보이면 "어디로 가야 하지"를 한 번에 끝낸다.
+ * 회원의 폰 하단 바(게임·일정·피드·기록·프로필)에 없는 화면들. 하단 바에 있는 것은 되풀이하지 않는다.
  */
 /** 모임장에게만 보이는 관리 메뉴. 실제 차단은 DB 정책이 하고, 여기서는 안 보이게만 한다. */
 const ADMIN_MENU: { href: string; label: string; icon: IconName }[] = [
@@ -45,10 +44,7 @@ const ADMIN_MENU: { href: string; label: string; icon: IconName }[] = [
 ];
 
 const MENU: { href: string; label: string; icon: IconName }[] = [
-  { href: '/', label: '오늘 뭐 할까 (게임)', icon: 'dice' },
-  { href: '/explore', label: '게임 목록', icon: 'grid' },
   { href: '/wishlist', label: '위시리스트', icon: 'star' },
-  { href: '/history', label: '플레이 기록', icon: 'list' },
   { href: '/hall-of-fame', label: '명예의 전당', icon: 'trophy' },
 ];
 
@@ -149,10 +145,13 @@ export default function ProfileScreen() {
     return (
       <View style={screen}>
         <View style={styles.center}>
-          <Icon name="user" size={44} color={c.textSecondary} />
-          <Text style={[t.title, { color: c.text, textAlign: 'center' }]}>로그인이 필요해요</Text>
+          <View style={[styles.loginBadge, { backgroundColor: `${c.accent}1F` }]}>
+            <Icon name="dice" size={30} color={c.accent} />
+          </View>
+          <Text style={[t.title, { color: c.text, textAlign: 'center' }]}>모임 회원이세요?</Text>
           <Text style={[t.body, { color: c.textSecondary, textAlign: 'center' }]}>
-            게임 추천·목록·기록·전당은 로그인 없이 볼 수 있어요. 피드·일정과 기록 남기기는 회원만 가능합니다.
+            게임 고르기 · 기록 · 전당 · 위시는 로그인 없이 그대로 쓸 수 있어요.{'\n'}
+            로그인하면 판을 기록하고, 모임 일정과 피드도 함께 볼 수 있어요.
           </Text>
           <Pressable
             onPress={() => setLogin(true)}
@@ -160,24 +159,9 @@ export default function ProfileScreen() {
             style={[styles.button, { backgroundColor: c.accent }]}>
             <Text style={[t.body, { color: c.onAccent, fontWeight: '700' }]}>로그인 · 가입</Text>
           </Pressable>
-          {/* 폰의 하단 바에는 다섯 칸뿐이라, 목록·위시·전당으로 가는 길이 여기밖에 없다.
-              로그인 안 한 사람에게도 열려 있는 화면이니 로그인 전에도 보여야 한다. */}
-          <View style={[styles.menuList, styles.guestMenu, { borderColor: c.border }]}>
-            {MENU.map((m) => (
-              <Pressable
-                key={m.href}
-                onPress={() => router.push(m.href as '/')}
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.menuRow,
-                  { borderBottomColor: c.border, opacity: pressed ? 0.6 : 1 },
-                ]}>
-                <Icon name={m.icon} size={20} color={c.textSecondary} />
-                <Text style={[t.body, { color: c.text, flex: 1 }]}>{m.label}</Text>
-                <Icon name="chevronRight" size={18} color={c.textSecondary} />
-              </Pressable>
-            ))}
-          </View>
+          <Pressable onPress={() => router.push('/')} accessibilityRole="button" hitSlop={8}>
+            <Text style={[t.caption, { color: c.textSecondary, fontWeight: '600' }]}>로그인 없이 게임 고르러 가기 →</Text>
+          </Pressable>
           <ZzanServices />
         </View>
         <LoginModal visible={login} onClose={() => setLogin(false)} />
@@ -276,7 +260,7 @@ export default function ProfileScreen() {
           />
         )}
 
-        <Text style={[t.label, styles.sectionLabel, { color: c.textSecondary }]}>모든 메뉴</Text>
+        <Text style={[t.label, styles.sectionLabel, { color: c.textSecondary }]}>더 보기</Text>
         <View style={[styles.menuList, { borderColor: c.border }]}>
           {MENU.map((m) => (
             <Pressable
@@ -469,7 +453,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.three,
   },
-  guestMenu: { alignSelf: 'stretch' },
+  loginBadge: { width: 64, height: 64, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   button: {
     minHeight: TouchTarget.primary,
     alignItems: 'center',

@@ -30,41 +30,51 @@ type TabDef = {
   href: string;
   label: string;
   icon: IconName;
-  onPhone: boolean;
+  /**
+   * 폰 하단 바에 누구에게 보이는지. 하단 바는 다섯 칸을 넘기지 않는다 —
+   * 칸이 많으면 아이콘이 작아지고 글자가 붙어 오탭이 잦다.
+   * 'member'는 회원에게만, 'visitor'는 로그인 전에만, 'both'는 모두에게, 'none'은 넓은 화면에서만.
+   */
+  phone: 'both' | 'member' | 'visitor' | 'none';
+  /** 회원만 열 수 있는 화면(모임 글·사진). 로그인 전에는 어느 바에서도 감춘다 — 들어가 봐야 잠긴 문뿐이다. */
+  membersOnly?: boolean;
   /** 바에는 절대 안 보이지만 이동은 되는 화면(관리 등). 트리거를 빼면 그 경로가 죽는다. */
   offBar?: boolean;
 };
 
 /**
- * 하단 바에서는 5칸(피드·일정·추천·기록 + 프로필)만 남긴다.
- * 8칸을 늘어놓으면 칸마다 아이콘이 작아지고 글자가 붙어 오탭이 잦다 —
- * 모바일 앱의 하단 탭이 대개 4~5개인 이유다.
- * 빠진 전체·위시·전당은 프로필 화면의 '모든 메뉴'로 들어간다.
- * 상단 바(데스크탑)는 가로가 남으므로 전부 보여준다.
+ * 탭 구성.
+ *
+ * '게임'이 맨 앞이다 — 이 앱이 존재하는 이유이고, 로그인 없이도 바로 쓸 수 있다.
+ * 로그인 전 폰: 게임 · 위시 · 기록 · 전당 · 로그인 (잠긴 피드·일정은 아예 보이지 않는다)
+ * 회원 폰:     게임 · 일정 · 피드 · 기록 · 프로필 (위시·전당은 프로필과 기록 화면에서 들어간다)
+ * 넓은 화면은 가로가 남으므로 열 수 있는 것을 전부 보여준다.
  */
 const TABS: TabDef[] = [
-  { name: 'feed', href: '/feed', label: '피드', icon: 'home', onPhone: true },
-  { name: 'meetups', href: '/meetups', label: '일정', icon: 'calendar', onPhone: true },
-  { name: 'home', href: '/', label: '게임', icon: 'dice', onPhone: true },
-  { name: 'explore', href: '/explore', label: '목록', icon: 'grid', onPhone: false },
-  { name: 'wishlist', href: '/wishlist', label: '위시', icon: 'star', onPhone: false },
-  { name: 'history', href: '/history', label: '기록', icon: 'list', onPhone: true },
-  { name: 'hall-of-fame', href: '/hall-of-fame', label: '전당', icon: 'trophy', onPhone: false },
+  { name: 'home', href: '/', label: '게임', icon: 'dice', phone: 'both' },
+  { name: 'meetups', href: '/meetups', label: '일정', icon: 'calendar', phone: 'member', membersOnly: true },
+  { name: 'feed', href: '/feed', label: '피드', icon: 'home', phone: 'member', membersOnly: true },
+  { name: 'wishlist', href: '/wishlist', label: '위시', icon: 'star', phone: 'visitor' },
+  { name: 'history', href: '/history', label: '기록', icon: 'list', phone: 'both' },
+  { name: 'hall-of-fame', href: '/hall-of-fame', label: '전당', icon: 'trophy', phone: 'visitor' },
   // 프로필도 그냥 탭이다 — 팝업으로 띄우면 하단 바가 덮여 다른 탭으로 바로 못 간다.
-  { name: 'profile', href: '/profile', label: '프로필', icon: 'user', onPhone: true },
+  // 로그인 전에는 '로그인' 탭이 된다.
+  { name: 'profile', href: '/profile', label: '프로필', icon: 'user', phone: 'both' },
+  // 예전 '목록' 화면. 게임 화면과 같은 일을 해서 합쳤다. 옛 주소로 들어오면 게임 화면으로 보낸다.
+  { name: 'explore', href: '/explore', label: '목록', icon: 'grid', phone: 'none', offBar: true },
   // 관리 화면은 프로필의 메뉴로만 들어간다 — 모임장 한 명 때문에 모두의 바를 늘릴 이유가 없다.
-  { name: 'admin-users', href: '/admin-users', label: '사용자 관리', icon: 'user', onPhone: false, offBar: true },
-  { name: 'admin-posts', href: '/admin-posts', label: '피드 관리', icon: 'list', onPhone: false, offBar: true },
+  { name: 'admin-users', href: '/admin-users', label: '사용자 관리', icon: 'user', phone: 'none', offBar: true },
+  { name: 'admin-posts', href: '/admin-posts', label: '피드 관리', icon: 'list', phone: 'none', offBar: true },
   // 초대 링크가 도착하는 곳. 바에는 없지만 등록은 해야 그 주소로 들어올 수 있다.
-  { name: 'join', href: '/join', label: '초대', icon: 'user', onPhone: false, offBar: true },
+  { name: 'join', href: '/join', label: '초대', icon: 'user', phone: 'none', offBar: true },
   // 다른 회원 프로필. 사람을 누르면 들어온다.
-  { name: 'member', href: '/member', label: '회원', icon: 'user', onPhone: false, offBar: true },
+  { name: 'member', href: '/member', label: '회원', icon: 'user', phone: 'none', offBar: true },
   // 글 하나. 프로필 격자에서 글을 누르면 들어온다.
-  { name: 'post', href: '/post', label: '글', icon: 'message', onPhone: false, offBar: true },
+  { name: 'post', href: '/post', label: '글', icon: 'message', phone: 'none', offBar: true },
   // 모임 하나. 일정 카드·달력·알림에서 들어온다.
-  { name: 'meetup', href: '/meetup', label: '모임', icon: 'calendar', onPhone: false, offBar: true },
+  { name: 'meetup', href: '/meetup', label: '모임', icon: 'calendar', phone: 'none', offBar: true },
   // 알림함. 피드 위의 종에서 들어온다.
-  { name: 'notifications', href: '/notifications', label: '알림', icon: 'bell', onPhone: false, offBar: true },
+  { name: 'notifications', href: '/notifications', label: '알림', icon: 'bell', phone: 'none', offBar: true },
 ];
 
 /**
@@ -73,7 +83,7 @@ const TABS: TabDef[] = [
  */
 const PAGE_TITLES: Record<string, string> = {
   '': '오늘 뭐 할까',
-  explore: '게임 목록',
+  explore: '오늘 뭐 할까',
   wishlist: '위시리스트',
   history: '플레이 기록',
   'hall-of-fame': '명예의 전당',
@@ -110,7 +120,11 @@ export default function AppTabs() {
     <TabTrigger key={t.name} name={t.name} href={t.href as '/feed'} asChild>
       <TabButton
         icon={t.icon}
-        hidden={t.offBar || (atBottom && !t.onPhone)}
+        hidden={
+          t.offBar ||
+          (t.membersOnly && !isMember) ||
+          (atBottom && !(t.phone === 'both' || t.phone === (isMember ? 'member' : 'visitor')))
+        }
         unread={
           t.name === 'feed'
             ? unread.feed || inbox.hasUnread
@@ -118,7 +132,7 @@ export default function AppTabs() {
               ? unread.meetups
               : false
         }>
-        {t.label}
+        {t.name === 'profile' && !isMember ? '로그인' : t.label}
       </TabButton>
     </TabTrigger>
   ));
@@ -169,30 +183,12 @@ export function TabButton({
   const isProfile = icon === 'user';
 
   if (atBottom) {
-    // 하단 바는 아이콘 위·글자 아래. 알약 배경 대신 색으로만 선택을 표시한다 —
-    // 좁은 폭에서 칸마다 배경을 칠하면 답답해 보인다.
+    // 하단 바는 아이콘 위·글자 아래. 고른 탭은 아이콘 뒤에 옅은 알약을 깔고 글자를 강조색으로 칠한다.
+    // 예전에는 '게임'만 늘 색 동그라미였는데, 맨 앞으로 옮기면서 모든 탭을 같은 모양으로 맞췄다.
     const tint = isFocused ? c.accent : c.textSecondary;
-    // 가운데 '게임'은 이 앱이 존재하는 이유다. 색 동그라미로 띄워, 어느 탭에 있든
-    // "오늘 뭐 할까"로 돌아가는 길이 엄지 바로 아래에 보이게 한다.
-    if (icon === 'dice') {
-      return (
-        <Pressable {...props} style={({ pressed }) => [styles.bottomItem, pressed && styles.pressed]}>
-          <View
-            style={[
-              styles.mainTab,
-              { backgroundColor: isFocused ? c.accent : `${c.accent}1F` },
-            ]}>
-            <Icon name="dice" size={22} color={isFocused ? c.onAccent : c.accent} />
-          </View>
-          <Text style={[styles.bottomLabel, { color: c.accent }]} numberOfLines={1}>
-            {children}
-          </Text>
-        </Pressable>
-      );
-    }
     return (
       <Pressable {...props} style={({ pressed }) => [styles.bottomItem, pressed && styles.pressed]}>
-        <View>
+        <View style={[styles.mainTab, isFocused && { backgroundColor: `${c.accent}26` }]}>
           {isProfile && profile ? (
             <Avatar profile={profile} size={22} />
           ) : (
@@ -202,7 +198,7 @@ export function TabButton({
               "뭔가 있다"만 알면 들어와 보게 된다. */}
           {unread && <View style={[styles.dot, { backgroundColor: c.accent, borderColor: c.background }]} />}
         </View>
-        <Text style={[styles.bottomLabel, { color: tint }]} numberOfLines={1}>
+        <Text style={[styles.bottomLabel, { color: tint, fontWeight: isFocused ? '700' : '600' }]} numberOfLines={1}>
           {children}
         </Text>
       </Pressable>
@@ -338,8 +334,8 @@ const styles = StyleSheet.create({
   bottomLabel: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
   dot: {
     position: 'absolute',
-    top: -2,
-    right: -3,
+    top: 1,
+    right: 10,
     width: 9,
     height: 9,
     borderRadius: 5,

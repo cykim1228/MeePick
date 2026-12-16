@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/chip';
+import { RecordsSwitch } from '@/components/records-switch';
 import { ScreenTitle } from '@/components/screen-title';
 import { Segmented } from '@/components/segmented';
 import { EmptyView, ErrorView, LoadingView } from '@/components/state-views';
@@ -87,7 +88,8 @@ export default function HallOfFameScreen() {
     <View style={[styles.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.six }]}>
-        <ScreenTitle title="명예의 전당" subtitle={`지금까지 ${plays.length}판`} />
+        <ScreenTitle title="기록" subtitle={`지금까지 ${plays.length}판 · 사람별로 모아 보기`} />
+        <RecordsSwitch current="hall-of-fame" />
 
         <View style={styles.segmentRow}>
           <Segmented accessibilityLabel="보기" options={SEGMENTS} value={segment} onChange={setSegment} />

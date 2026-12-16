@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge } from '@/components/chip';
 import { Icon } from '@/components/icon';
 import { PlaySheet, roundLabel } from '@/components/play-sheet';
+import { SessionSetup } from '@/components/session-setup';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { gameImageUrl } from '@/features/games/images';
 import { playerFit, playtimeLabel, weightLabel } from '@/features/games/recommend';
@@ -88,6 +89,13 @@ export function GameDetail({
   const otherGameActive = session.activePlay !== null && !isActive;
   const canStart =
     game.owned && session.ready && !session.error && session.memberIds.length > 0 && !session.activePlay;
+  /**
+   * 함께하는 사람을 아직 안 골랐을 때. 예전에는 게임 화면 앞에서 사람부터 고르게 막았는데,
+   * 둘러보기만 하는 사람에게는 쓸데없는 관문이었다. 이제 판을 시작하는 바로 그때 고른다.
+   */
+  const canPick =
+    isMember && game.owned && session.ready && !session.error && session.memberIds.length === 0 && !session.activePlay;
+  const [picking, setPicking] = useState(false);
 
   // 이 게임의 플레이 이력(전적·최근 기록용). 실패하면 섹션을 숨길 뿐 상세 자체는 살린다.
   useEffect(() => {
@@ -461,6 +469,32 @@ export function GameDetail({
             style={[styles.actionButton, styles.primaryButton, { backgroundColor: c.accent }]}>
             <Text style={[styles.buttonText, { color: c.onAccent }]}>기록하기 · 종료</Text>
           </Pressable>
+        ) : !isMember ? (
+          // 기록은 회원만 남긴다. 버튼을 눌러 보고서야 막히는 대신 미리 알려 준다.
+          game.owned ? (
+            <View style={[styles.actionButton, styles.primaryButton, styles.disabledButton, { borderColor: c.border }]}>
+              <Text style={[styles.caption, { color: c.textSecondary, textAlign: 'center' }]}>
+                로그인하면 이 게임의 판을 기록할 수 있어요
+              </Text>
+            </View>
+          ) : null
+        ) : canPick ? (
+          <>
+            <Pressable
+              onPress={() => void session.quickLog(game.id)}
+              disabled={session.pending}
+              accessibilityRole="button"
+              style={[styles.actionButton, styles.editButton, { borderColor: c.border, opacity: session.pending ? 0.5 : 1 }]}>
+              <Text style={[styles.buttonText, { color: c.text }]}>했어요</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setPicking(true)}
+              disabled={session.pending}
+              accessibilityRole="button"
+              style={[styles.actionButton, styles.primaryButton, { backgroundColor: c.accent, opacity: session.pending ? 0.5 : 1 }]}>
+              <Text style={[styles.buttonText, { color: c.onAccent }]}>사람 고르고 시작</Text>
+            </Pressable>
+          </>
         ) : canStart ? (
           <Pressable
             onPress={() => void startGame()}
@@ -499,6 +533,24 @@ export function GameDetail({
       </View>
 
       <PlaySheet visible={sheetOpen} onClose={() => setSheetOpen(false)} />
+
+      {/* 판을 시작하며 함께하는 사람 고르기 — 고르면 바로 시작한다 */}
+      <Modal visible={picking} animationType="slide" onRequestClose={() => setPicking(false)}>
+        <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.background }}>
+          <SessionSetup
+            initialIds={[]}
+            confirmLabel="이 사람들과 시작"
+            onConfirm={(ids) => {
+              void session.setMemberIds(ids).then(async (ok) => {
+                if (!ok) return;
+                setPicking(false);
+                await startGame();
+              });
+            }}
+            onClose={() => setPicking(false)}
+          />
+        </View>
+      </Modal>
 
       {/* 이 게임의 전체 전적 */}
       <Modal visible={historyOpen} animationType="slide" onRequestClose={() => setHistoryOpen(false)}>

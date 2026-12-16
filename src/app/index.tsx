@@ -17,6 +17,7 @@ import { SearchBar } from '@/components/search-bar';
 import { Segmented } from '@/components/segmented';
 import { ScreenTitle } from '@/components/screen-title';
 import { SessionSetup } from '@/components/session-setup';
+import { SheetModal } from '@/components/sheet-modal';
 import { EmptyView, ErrorView, LoadingView } from '@/components/state-views';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { setPostDraft } from '@/features/community/draft';
@@ -94,8 +95,10 @@ export default function RecommendScreen() {
   const [recap, setRecap] = useState<{ count: number; winners: string; minutes: number; titles: string[] } | null>(
     null
   );
-  // 취향을 타는 축(장르·테마·메커니즘)은 기본 접힘 — 펼쳐두면 필터 영역이 목록을 밀어낸다.
+  // 취향을 타는 축(장르·테마·메커니즘)은 창으로 뺐다 — 펼쳐두면 필터 영역이 목록을 밀어낸다.
   const [moreOpen, setMoreOpen] = useState(false);
+  /** 모임장의 '게임 추가' 창 */
+  const [adding, setAdding] = useState(false);
   const bp = useBreakpoint();
   const wide = bp !== 'compact';
   // 조건으로 줄이고도 못 정할 때 쓰는 보조 필터 — 추천 점수와는 무관하게 목록에서만 덜어낸다.
@@ -321,34 +324,16 @@ export default function RecommendScreen() {
   }, [sessionKey]);
 
   const patch = (next: Partial<GameFilter>) => setFilter((f) => ({ ...f, ...next }));
-  const crew = session.sessionMembers;
   const tagCount = filter.categories.length + filter.themes.length + filter.mechanics.length;
 
-  /* ── 세션 게이트 — 게임 목록 전에 오늘의 멤버부터 ── */
-  if (!session.ready) {
-    return (
-      <View style={[styles.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
-        <LoadingView label="세션 확인 중" />
-      </View>
-    );
-  }
-  // 세션 에러(마이그레이션 미실행 등)는 게임 목록 열람까지 막을 이유가 없다.
-  // 게이트만 건너뛰고 안내 배너로 보여준다.
-  if (session.memberIds.length === 0 && !session.skippedGate && !session.error) {
-    return (
-      <View style={[styles.screen, { backgroundColor: c.background, paddingTop: insets.top }]}>
-        <SessionSetup
-          initialIds={[]}
-          onConfirm={(ids) => void session.setMemberIds(ids)}
-          onSkip={session.skipGate}
-        />
-      </View>
-    );
-  }
+  // 세션(오늘 함께하는 사람)은 기록을 남길 때만 필요하다. 게임을 둘러보는 데는 필요 없으므로
+  // 예전처럼 화면 앞을 막지 않는다 — 들어오자마자 게임이 보인다. 사람은 판을 시작할 때 고른다.
+  const sortLabel = SORTS.find((o) => o.key === filter.sort)?.label ?? '추천순';
+  const hiddenFilters = tagCount + (neverOnly ? 1 : 0) + (skipToday ? 1 : 0);
 
   const header = (
     <View style={styles.controls}>
-      {session.error && (
+      {me.isMember && session.error && (
         <Pressable
           onPress={() => void session.reload()}
           accessibilityRole="button"
@@ -378,6 +363,26 @@ export default function RecommendScreen() {
         </Pressable>
       )}
 
+      <View style={[styles.hero, wide && styles.heroWide]}>
+        <View style={styles.heroText}>
+          <ScreenTitle
+            title="오늘 뭐 할까?"
+            subtitle={
+              session.meetup
+                ? `${session.meetup.title} 진행 중`
+                : `집에 있는 게임 ${all.filter((g) => g.owned).length || ''}개 중에서 지금 하기 좋은 순서로 골라 드려요.`
+            }
+          />
+        </View>
+        <View style={wide ? styles.heroSearch : undefined}>
+          <SearchBar
+            value={filter.query}
+            onChange={(query) => patch({ query })}
+            placeholder="게임 이름 검색"
+          />
+        </View>
+      </View>
+
       {/* 오늘의 요약 + 모임 마무리 */}
       {todaySummary && (
         <View style={[styles.todayCard, { backgroundColor: c.backgroundElement, borderColor: c.border }]}>
@@ -391,7 +396,7 @@ export default function RecommendScreen() {
               </Text>
             )}
           </View>
-          {session.memberIds.length > 0 && !session.activePlay && (
+          {me.isMember && session.memberIds.length > 0 && !session.activePlay && (
             <Pressable
               onPress={endSession}
               accessibilityRole="button"
@@ -411,197 +416,104 @@ export default function RecommendScreen() {
         </View>
       )}
 
-      <View style={[styles.hero, wide && styles.heroWide]}>
-        <View style={styles.heroText}>
-          <ScreenTitle
-            title="오늘 뭐 할까?"
-            subtitle={
-              session.meetup
-                ? `${session.meetup.title} 진행 중`
-                : '조건을 고르면 지금 하기 좋은 순서로 보여드려요.'
-            }
-          />
-        </View>
-        <View style={wide ? styles.heroSearch : undefined}>
-          <SearchBar
-            value={filter.query}
-            onChange={(query) => patch({ query })}
-            placeholder="게임 이름 검색"
-          />
-        </View>
-      </View>
-
-      {/* 오늘의 멤버 — 누구 기준 추천인지 맨 위에서 보이고, 누르면 바로 바꾼다. */}
-      {!session.error && (
-        <Pressable
-          onPress={() => setChangingMembers(true)}
-          accessibilityRole="button"
-          accessibilityLabel="오늘의 멤버 고르기"
-          style={({ pressed }) => [
-            styles.crew,
-            { backgroundColor: c.backgroundElement, borderColor: c.border, opacity: pressed ? 0.85 : 1 },
-          ]}>
-          {crew.length > 0 ? (
-            <>
-              <View style={styles.faces}>
-                {crew.slice(0, 5).map((m, i) => (
-                  <View
-                    key={m.id}
-                    style={[
-                      styles.face,
-                      { backgroundColor: c.accent, borderColor: c.backgroundElement, marginLeft: i ? -10 : 0 },
-                    ]}>
-                    <Text style={[styles.faceText, { color: c.onAccent }]}>{m.name.slice(0, 1)}</Text>
-                  </View>
-                ))}
-              </View>
-              <View style={styles.crewText}>
-                <Text style={[styles.crewTitle, { color: c.text }]}>오늘 {crew.length}명</Text>
-                <Text style={[styles.caption, { color: c.textSecondary }]} numberOfLines={1}>
-                  {crew.map((m) => m.name).join(' · ')}
-                </Text>
-              </View>
-              <Text style={[styles.caption, { color: c.accent, fontWeight: '700' }]}>변경</Text>
-            </>
-          ) : (
-            <>
-              <View style={[styles.face, { backgroundColor: `${c.accent}1F`, borderColor: 'transparent' }]}>
-                <Icon name="user" size={18} color={c.accent} />
-              </View>
-              <View style={styles.crewText}>
-                <Text style={[styles.crewTitle, { color: c.text }]}>오늘의 멤버를 골라 주세요</Text>
-                <Text style={[styles.caption, { color: c.textSecondary }]} numberOfLines={1}>
-                  인원수와 하트에 맞춰 추천 순서가 바뀌어요.
-                </Text>
-              </View>
-              <Text style={[styles.caption, { color: c.accent, fontWeight: '700' }]}>선택</Text>
-            </>
-          )}
-        </Pressable>
-      )}
-
-      {/* 조건 — 사람들이 바로 답할 수 있는 셋(인원·시간·난이도)만 늘 보이고,
-          장르처럼 취향을 타는 축은 접어 둔다. 여섯 축을 다 펴면 목록이 화면 밖으로 밀린다. */}
+      {/* 조건 — 바로 답할 수 있는 셋(인원·시간·난이도)만 늘 보이고,
+          장르처럼 취향을 타는 축과 보조 조건은 '조건 더 보기' 창으로 뺀다. */}
       <View style={[styles.panel, { backgroundColor: c.backgroundElement, borderColor: c.border }]}>
-        <FilterRow label="인원">
-          <ChipRow
-            items={PLAYER_OPTIONS.map((n) => ({
-              key: String(n),
-              label: n === 10 ? '10명+' : `${n}명`,
-              selected: filter.playerCount === n,
-              onPress: () => patch({ playerCount: filter.playerCount === n ? null : n }),
-            }))}
-          />
+        {/* 인원은 이 화면에서 가장 먼저 답하는 조건이라 접지 않는다. 폰에서는 다섯 칸씩 두 줄. */}
+        <FilterRow label="몇 명이서?">
+          <View style={styles.players}>
+            {PLAYER_OPTIONS.map((n) => {
+              const on = filter.playerCount === n;
+              return (
+                <Pressable
+                  key={n}
+                  onPress={() => patch({ playerCount: on ? null : n })}
+                  accessibilityRole="button"
+                  accessibilityLabel={n === 10 ? '10명 이상' : `${n}명`}
+                  accessibilityState={{ selected: on }}
+                  style={({ pressed }) => [
+                    styles.player,
+                    !wide && styles.playerCompact,
+                    {
+                      backgroundColor: on ? c.accent : c.background,
+                      borderColor: on ? c.accent : c.border,
+                      opacity: pressed ? 0.75 : 1,
+                    },
+                  ]}>
+                  <Text style={[styles.playerText, { color: on ? c.onAccent : c.text }]}>
+                    {n === 10 ? '10+' : n}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </FilterRow>
 
+        {/* 시간·난이도는 고를 것이 서너 개뿐이라 '더보기'로 접지 않고 다 보여 준다. */}
         <FilterRow label="시간">
-          <ChipRow
-            items={TIME_OPTIONS.map((o) => ({
-              key: o.value,
-              label: o.label,
-              count: timeCounts[o.value],
-              selected: filter.playtimeBand === o.value,
-              onPress: () => patch({ playtimeBand: filter.playtimeBand === o.value ? null : o.value }),
-            }))}
-          />
+          <View style={styles.chipRow}>
+            {TIME_OPTIONS.map((o) => (
+              <Chip
+                key={o.value}
+                size={wide ? 'md' : 'sm'}
+                label={o.label}
+                count={wide ? timeCounts[o.value] : undefined}
+                disabled={timeCounts[o.value] === 0 && filter.playtimeBand !== o.value}
+                selected={filter.playtimeBand === o.value}
+                onPress={() => patch({ playtimeBand: filter.playtimeBand === o.value ? null : o.value })}
+              />
+            ))}
+          </View>
         </FilterRow>
 
         <FilterRow label="난이도">
-          <ChipRow
-            items={WEIGHT_OPTIONS.map((o) => {
+          <View style={styles.chipRow}>
+            {WEIGHT_OPTIONS.map((o) => {
               const on = filter.weightRange?.[0] === o.value[0] && filter.weightRange?.[1] === o.value[1];
-              return {
-                key: o.label,
-                label: o.label,
-                selected: on,
-                onPress: () => patch({ weightRange: on ? null : o.value }),
-              };
+              return (
+                <Chip
+                  key={o.label}
+                  size={wide ? 'md' : 'sm'}
+                  label={o.label}
+                  selected={on}
+                  onPress={() => patch({ weightRange: on ? null : o.value })}
+                />
+              );
             })}
-          />
+          </View>
         </FilterRow>
 
-        <Pressable
-          onPress={() => setMoreOpen((v) => !v)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: moreOpen }}
-          style={[styles.moreToggle, { borderTopColor: c.border }]}>
-          <Text style={[styles.caption, { color: c.text, fontWeight: '700', flex: 1 }]}>
-            장르 · 테마 · 메커니즘
-            {tagCount > 0 && <Text style={{ color: c.accent }}>  {tagCount}개 선택</Text>}
-          </Text>
-          <Text style={[styles.caption, { color: c.textSecondary }]}>{moreOpen ? '접기 ▴' : '펼치기 ▾'}</Text>
-        </Pressable>
-
-        {moreOpen && (
-          <>
-            <FilterRow label="장르">
-              <ChipRow
-                items={categories.map((v) => ({
-                  key: v,
-                  label: v,
-                  count: categoryCounts[v],
-                  selected: filter.categories.includes(v),
-                  onPress: () => toggleTag('categories', v),
-                }))}
-              />
-            </FilterRow>
-            <FilterRow label="테마">
-              <ChipRow
-                items={themesAll.map((v) => ({
-                  key: v,
-                  label: v,
-                  count: themeCounts[v],
-                  selected: filter.themes.includes(v),
-                  onPress: () => toggleTag('themes', v),
-                }))}
-              />
-            </FilterRow>
-            <FilterRow label="메커니즘">
-              <ChipRow
-                items={mechanicsAll.map((v) => ({
-                  key: v,
-                  label: v,
-                  count: mechanicCounts[v],
-                  selected: filter.mechanics.includes(v),
-                  onPress: () => toggleTag('mechanics', v),
-                }))}
-              />
-            </FilterRow>
-          </>
-        )}
+        <View style={[styles.panelFoot, { borderTopColor: c.border }]}>
+          <Pressable
+            onPress={() => setMoreOpen(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.moreButton, { borderColor: hiddenFilters ? c.accent : c.border, opacity: pressed ? 0.7 : 1 }]}>
+            <Icon name="grid" size={16} color={hiddenFilters ? c.accent : c.textSecondary} />
+            <Text style={[styles.caption, { color: hiddenFilters ? c.accent : c.text, fontWeight: '700' }]}>
+              {hiddenFilters ? `조건 더 보기 · ${hiddenFilters}개 적용` : '장르 · 테마 · 조건 더 보기'}
+            </Text>
+          </Pressable>
+          {hasExtraFilters && (
+            <Pressable onPress={resetFilters} accessibilityRole="button" hitSlop={8}>
+              <Text style={[styles.caption, { color: c.textSecondary, fontWeight: '600' }]}>초기화</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
-      {/* 결과 줄 — 몇 개가 어떤 순서로 나왔는지, 그리고 못 고를 때의 룰렛. */}
+      {/* 결과 줄 — 몇 개가 나왔는지와, 못 고를 때 쓰는 도구 */}
       <View style={styles.resultBar}>
         <Text style={[styles.count, { color: c.text }]}>
           {loading ? '불러오는 중…' : `${games.length}개`}
-          {!loading && filter.playerCount !== null && (
-            <Text style={[styles.caption, { color: c.textSecondary }]}>  {filter.playerCount}명 기준</Text>
+          {!loading && (
+            <Text style={[styles.caption, { color: c.textSecondary }]}>
+              {'  '}
+              {filter.playerCount !== null ? `${filter.playerCount === 10 ? '10명+' : `${filter.playerCount}명`} 기준 · ` : ''}
+              {sortLabel}
+            </Text>
           )}
         </Text>
         <View style={styles.countActions}>
-          {hasExtraFilters && <Chip size="sm" label="조건 초기화" onPress={resetFilters} />}
-          <Chip
-            size="sm"
-            label="안 해본 것만"
-            selected={neverOnly}
-            onPress={() => setNeverOnly((v) => !v)}
-          />
-          {(todayGameIds.size > 0 || skipToday) && (
-            <Chip
-              size="sm"
-              label="오늘 한 건 빼기"
-              selected={skipToday}
-              onPress={() => setSkipToday((v) => !v)}
-            />
-          )}
-          {games.length > 0 && (
-            <Chip
-              size="sm"
-              label={copied ? '복사했어요' : `후보 ${Math.min(games.length, CANDIDATE_COUNT)}개 공유`}
-              onPress={() => void shareCandidates()}
-            />
-          )}
           {/* 조건은 맞는데 못 정할 때 — 지금 보이는 게임 중 무작위 */}
           {games.length > 0 && (
             <Chip
@@ -614,32 +526,112 @@ export default function RecommendScreen() {
               }}
             />
           )}
-        </View>
-        <View style={[styles.sortRow, !wide && styles.sortFull]}>
-          <View style={styles.sortGrow}>
-            <Segmented
-              accessibilityLabel="정렬"
-              options={SORTS}
-              value={filter.sort}
-              onChange={(sort) => patch({ sort })}
+          {games.length > 0 && (
+            <Chip
+              size="sm"
+              label={copied ? '복사했어요' : `후보 ${Math.min(games.length, CANDIDATE_COUNT)}개 공유`}
+              onPress={() => void shareCandidates()}
             />
-          </View>
-          <View style={[styles.viewToggle, { backgroundColor: c.backgroundSelected }]}>
-            {(['grid', 'list'] as const).map((v) => (
-              <Pressable
-                key={v}
-                onPress={() => setView(v)}
-                accessibilityRole="button"
-                accessibilityLabel={v === 'grid' ? '격자로 보기' : '목록으로 보기'}
-                accessibilityState={{ selected: view === v }}
-                style={[styles.viewButton, view === v && { backgroundColor: c.backgroundElement }]}>
-                <Icon name={v} size={18} color={view === v ? c.text : c.textSecondary} />
-              </Pressable>
-            ))}
-          </View>
+          )}
+          {canEditGames && <Chip size="sm" label="＋ 게임 추가" onPress={() => setAdding(true)} />}
+        </View>
+      </View>
+      <View style={styles.sortRow}>
+        <View style={styles.sortGrow}>
+          <Segmented
+            accessibilityLabel="정렬"
+            options={SORTS}
+            value={filter.sort}
+            onChange={(sort) => patch({ sort })}
+          />
+        </View>
+        <View style={[styles.viewToggle, { backgroundColor: c.backgroundSelected }]}>
+          {(['grid', 'list'] as const).map((v) => (
+            <Pressable
+              key={v}
+              onPress={() => setView(v)}
+              accessibilityRole="button"
+              accessibilityLabel={v === 'grid' ? '격자로 보기' : '목록으로 보기'}
+              accessibilityState={{ selected: view === v }}
+              style={[styles.viewButton, view === v && { backgroundColor: c.backgroundElement }]}>
+              <Icon name={v} size={18} color={view === v ? c.text : c.textSecondary} />
+            </Pressable>
+          ))}
         </View>
       </View>
     </View>
+  );
+
+  /** 장르·테마·메커니즘과 보조 조건. 늘 펴 두면 게임 목록이 화면 밖으로 밀려서 창으로 뺐다. */
+  const moreFilters = (
+    <SheetModal visible={moreOpen} onClose={() => setMoreOpen(false)}>
+      <View style={styles.sheet}>
+        <Text style={[styles.sheetTitle, { color: c.text }]}>조건 더 보기</Text>
+        <FilterRow label="고르기">
+          <ChipRow
+            items={[
+              { key: 'never', label: '안 해본 것만', selected: neverOnly, onPress: () => setNeverOnly((v) => !v) },
+              ...(todayGameIds.size > 0 || skipToday
+                ? [{ key: 'today', label: '오늘 한 건 빼기', selected: skipToday, onPress: () => setSkipToday((v) => !v) }]
+                : []),
+            ]}
+          />
+        </FilterRow>
+        <FilterRow label="장르">
+          <ChipRow
+            items={categories.map((v) => ({
+              key: v,
+              label: v,
+              count: categoryCounts[v],
+              selected: filter.categories.includes(v),
+              onPress: () => toggleTag('categories', v),
+            }))}
+          />
+        </FilterRow>
+        <FilterRow label="테마">
+          <ChipRow
+            items={themesAll.map((v) => ({
+              key: v,
+              label: v,
+              count: themeCounts[v],
+              selected: filter.themes.includes(v),
+              onPress: () => toggleTag('themes', v),
+            }))}
+          />
+        </FilterRow>
+        <FilterRow label="메커니즘">
+          <ChipRow
+            items={mechanicsAll.map((v) => ({
+              key: v,
+              label: v,
+              count: mechanicCounts[v],
+              selected: filter.mechanics.includes(v),
+              onPress: () => toggleTag('mechanics', v),
+            }))}
+          />
+        </FilterRow>
+        <View style={styles.sheetActions}>
+          {hiddenFilters > 0 && (
+            <Pressable
+              onPress={() => {
+                setNeverOnly(false);
+                setSkipToday(false);
+                setFilter((f) => ({ ...f, categories: [], themes: [], mechanics: [] }));
+              }}
+              accessibilityRole="button"
+              style={[styles.sheetButton, { borderColor: c.border, borderWidth: 1 }]}>
+              <Text style={[styles.sheetButtonText, { color: c.text }]}>이 창의 조건 지우기</Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={() => setMoreOpen(false)}
+            accessibilityRole="button"
+            style={[styles.sheetButton, styles.sheetPrimary, { backgroundColor: c.accent }]}>
+            <Text style={[styles.sheetButtonText, { color: c.onAccent }]}>{games.length}개 보기</Text>
+          </Pressable>
+        </View>
+      </View>
+    </SheetModal>
   );
 
   if (error) {
@@ -696,6 +688,19 @@ export default function RecommendScreen() {
 
   const overlays = (
     <>
+      {moreFilters}
+      {adding && (
+        <GameForm
+          key="new"
+          visible
+          game={null}
+          categoryOptions={categoryOptions}
+          themeOptions={themesAll}
+          mechanicOptions={mechanicsAll}
+          onClose={() => setAdding(false)}
+          onSaved={(g) => setSelectedId(g.id)}
+        />
+      )}
       {editing && (
         <GameForm
           key={editing.id}
@@ -711,12 +716,13 @@ export default function RecommendScreen() {
       {/* 오늘의 멤버 — 인원수만 보여 주고 누르면 고르는 창이 뜬다.
           목록 위쪽에 바로 두면 스크롤을 내리는 순간 사라져, 중간에 사람이 늘거나 빠졌을 때
           맨 위까지 되돌아가야 했다. */}
-      {!session.error && (
+      {/* 로그인 전에는 기록을 남길 수 없으니 사람 고르기도 없다. */}
+      {me.isMember && !session.error && (
         <Fab
           icon="user"
-          label={session.memberIds.length ? `${session.memberIds.length}명` : '멤버 선택'}
-          accessibilityLabel="오늘의 멤버 고르기"
-          tone={session.memberIds.length ? 'neutral' : 'accent'}
+          label={session.memberIds.length ? `오늘 ${session.memberIds.length}명` : '함께하는 사람'}
+          accessibilityLabel="오늘 함께하는 사람 고르기"
+          tone="neutral"
           onPress={() => setChangingMembers(true)}
         />
       )}
@@ -879,14 +885,49 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  moreToggle: {
+  panelFoot: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: TouchTarget.min,
+    justifyContent: 'space-between',
+    gap: Spacing.two,
     marginTop: Spacing.one,
     paddingTop: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  moreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 40,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  players: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  player: {
+    width: 52,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  // 폰: 한 줄에 다섯 칸. 남는 폭을 칸이 나눠 가져서 두 줄이 가지런히 맞는다.
+  playerCompact: { width: undefined, flexBasis: '17%', flexGrow: 1, height: 40 },
+  playerText: { ...Typography.body, fontWeight: '700' },
+  sheet: { gap: Spacing.three },
+  sheetTitle: { ...Typography.subtitle },
+  sheetActions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.two },
+  sheetButton: {
+    flexGrow: 1,
+    minHeight: TouchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+    borderRadius: Radius.full,
+  },
+  sheetPrimary: { flexGrow: 2 },
+  sheetButtonText: { ...Typography.body, fontWeight: '700' },
   resultBar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -894,7 +935,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginTop: Spacing.two,
   },
-  sortFull: { width: '100%' },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sortGrow: { flexShrink: 1, minWidth: 0 },
   viewToggle: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: Radius.full },

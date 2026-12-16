@@ -69,7 +69,7 @@ export default function JoinScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() => router.replace('/explore')}
+              onPress={() => router.replace('/')}
               accessibilityRole="button"
               style={styles.secondary}>
               <Text style={[t.caption, { color: c.textSecondary }]}>
