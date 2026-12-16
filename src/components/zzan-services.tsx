@@ -1,4 +1,4 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Radius, Spacing } from '@/constants/theme';
@@ -14,6 +14,14 @@ const ZZAN_SERVICES = [
   { name: '미픽', description: '보드게임 기록', href: `${ZZAN_HUB_URL}/meepick` },
   { name: '짠딜', description: '핫딜 모아 보기', href: `${ZZAN_HUB_URL}/zzandeal/` },
 ] as const;
+
+export function openZzanService(href = `${ZZAN_HUB_URL}/`) {
+  if (Platform.OS === 'web') {
+    window.location.assign(href);
+  } else {
+    void Linking.openURL(href);
+  }
+}
 
 /**
  * 짠짠 서비스 사이트맵 — 짠허브와 형제 서비스로 가는 길.
@@ -36,7 +44,7 @@ export function ZzanServices() {
         {ZZAN_SERVICES.map((service) => (
           <Pressable
             key={service.name}
-            onPress={() => void Linking.openURL(service.href)}
+            onPress={() => openZzanService(service.href)}
             accessibilityRole="link"
             accessibilityLabel={`${service.name} — ${service.description}`}
             style={({ pressed }) => [

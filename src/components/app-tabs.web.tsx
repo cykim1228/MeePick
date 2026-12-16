@@ -2,13 +2,13 @@ import { usePathname } from 'expo-router';
 import Head from 'expo-router/head';
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { useEffect } from 'react';
-import { Linking, Pressable, View, StyleSheet, Text } from 'react-native';
+import { Pressable, View, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { ZZAN_HUB_URL } from '@/components/zzan-services';
+import { openZzanService } from '@/components/zzan-services';
 import { Radius, Spacing, TouchTarget, Typography } from '@/constants/theme';
 import { refreshActivity, useUnread } from '@/features/community/activity';
 import { useMyProfile } from '@/features/community/hooks';
@@ -242,7 +242,7 @@ export function TopBar(props: TabListProps) {
       </Text>
       {/* 짠허브(짠짠 서비스 모음)로 가는 링크 — 모여락·짠내항공 상단에 있는 것과 같다. */}
       <Pressable
-        onPress={() => void Linking.openURL(`${ZZAN_HUB_URL}/`)}
+        onPress={() => openZzanService()}
         accessibilityRole="link"
         style={({ pressed }) => [styles.hubLink, { borderColor: c.border }, pressed && styles.pressed]}>
         <Text style={[styles.hubLinkLabel, { color: c.textSecondary }]} numberOfLines={1}>
