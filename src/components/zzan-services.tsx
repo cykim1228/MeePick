@@ -38,7 +38,7 @@ export function ZzanServices() {
         미픽은 <Text style={{ color: c.accent }}>짠허브</Text>의 서비스예요
       </Text>
       <Text style={[t.caption, styles.sub, { color: c.textSecondary }]}>
-        짠짠이 필요해서 만든 다른 서비스도 구경해 보세요.
+        짠허브의 다른 서비스도 구경해 보세요.
       </Text>
       <View style={styles.links}>
         {ZZAN_SERVICES.map((service) => (
@@ -57,6 +57,9 @@ export function ZzanServices() {
         ))}
         {Platform.OS !== 'web' && <ThemeToggle />}
       </View>
+      <Text style={[t.caption, styles.sub, { color: c.textSecondary }]}>
+        © 2026 ZZANZZAN. Licensed under CC BY 4.0
+      </Text>
     </View>
   );
 }
