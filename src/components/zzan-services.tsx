@@ -58,7 +58,13 @@ export function ZzanServices() {
         {Platform.OS !== 'web' && <ThemeToggle />}
       </View>
       <Text style={[t.caption, styles.sub, { color: c.textSecondary }]}>
-        © 2026 ZZANZZAN. Licensed under CC BY 4.0
+        © 2026 ZZANZZAN. Licensed under{' '}
+        <Text
+          accessibilityRole="link"
+          onPress={() => openZzanService('https://creativecommons.org/licenses/by/4.0/deed.ko')}
+          style={{ textDecorationLine: 'underline' }}>
+          CC BY 4.0
+        </Text>
       </Text>
     </View>
   );
